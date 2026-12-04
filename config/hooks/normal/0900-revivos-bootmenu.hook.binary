@@ -6,6 +6,14 @@ for f in $(find boot isolinux -type f \( -name '*.cfg' \) 2>/dev/null); do
          -e 's/Debian GNU\/Linux/RevivOS/g' \
          -e 's/Graphical Debian Installer/Install RevivOS/g' "$f"
 done
+# Boot automatically after 10 seconds instead of waiting forever
+for f in isolinux/isolinux.cfg; do
+  [ -f "$f" ] || continue
+  if grep -qi '^timeout' "$f"; then sed -i 's/^[Tt][Ii][Mm][Ee][Oo][Uu][Tt].*/timeout 100/' "$f"; else echo "timeout 100" >> "$f"; fi
+done
+for f in boot/grub/config.cfg boot/grub/grub.cfg; do
+  [ -f "$f" ] && grep -q '^set timeout' "$f" && sed -i 's/^set timeout=.*/set timeout=10/' "$f"
+done
 # Replace the Debian boot splash with ours
 SPL=""
 for c in ../branding/splash.png ../../branding/splash.png /build/branding/splash.png; do [ -f "$c" ] && SPL="$c" && break; done

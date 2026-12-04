@@ -125,7 +125,7 @@ jobs:
               mon "sendkey $k"; sleep 0.1
             done
           }
-          sleep 12; shot 1-bootmenu
+          sleep 6; shot 1-bootmenu
           # Add serial console logging to the default entry, then boot it
           mon "sendkey tab"; sleep 1
           typestr " console=tty0 console=ttyS0,115200 systemd.journald.forward_to_console=1"
