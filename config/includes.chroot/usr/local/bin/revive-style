@@ -78,7 +78,14 @@ if [ -f "$RC" ]; then
   sed -i "s|<font place=\"\([A-Za-z]*\)\"><name>[^<]*</name><size>[0-9]*</size>|<font place=\"\1\"><name>$OB_FONT</name><size>$OB_FONT_SIZE</size>|g" "$RC"
 fi
 
-# Desktop wallpaper + icon colours
+# Desktop wallpaper + icon colours.
+# The running desktop rewrites its config when it quits, so stop it *before* editing.
+LIVE=0
+if [ -n "$DISPLAY" ] && [ -z "$REVIVE_STYLE_NO_APPLY" ]; then
+  LIVE=1
+  pkill -u "$USER" -x pcmanfm
+  for _ in $(seq 1 30); do pgrep -u "$USER" -x pcmanfm >/dev/null || break; sleep 0.1; done
+fi
 DI="$CFG/pcmanfm/default/desktop-items-0.conf"
 [ -f "$DI" ] || cp /etc/skel/.config/pcmanfm/default/desktop-items-0.conf "$DI"
 setkv() { if grep -q "^$1=" "$DI"; then sed -i "s|^$1=.*|$1=$2|" "$DI"; else echo "$1=$2" >> "$DI"; fi; }
@@ -94,11 +101,11 @@ touch "$SETTINGS"
 if grep -q '^STYLE=' "$SETTINGS"; then sed -i "s/^STYLE=.*/STYLE=$STYLE/" "$SETTINGS"; else echo "STYLE=$STYLE" >> "$SETTINGS"; fi
 
 # Apply live (only when we are inside a running desktop)
-if [ -n "$DISPLAY" ] && [ -z "$REVIVE_STYLE_NO_APPLY" ]; then
+if [ "$LIVE" = 1 ]; then
   openbox --reconfigure 2>/dev/null
   if pgrep -u "$USER" -x xsettingsd >/dev/null; then pkill -HUP -u "$USER" -x xsettingsd; else (xsettingsd >/dev/null 2>&1 &); fi
   pkill -u "$USER" -x jgmenu
   pkill -u "$USER" -x tint2; (tint2 >/dev/null 2>&1 &)
-  pcmanfm --desktop-off 2>/dev/null; sleep 0.5; (pcmanfm --desktop --profile default >/dev/null 2>&1 &)
+  (pcmanfm --desktop --profile default >/dev/null 2>&1 &)
 fi
 echo "Desktop style is now: $NAME"
