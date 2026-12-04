@@ -2,6 +2,9 @@
 live-boot
 live-config
 live-config-systemd
+user-setup
+accountsservice
+libblockdev-crypto2
 systemd-sysv
 sudo
 locales
