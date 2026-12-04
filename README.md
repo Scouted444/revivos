@@ -4,6 +4,8 @@
 <p align="center"><b>A fast, friendly Linux that brings old computers back to life.</b><br>
 Built on Debian 12 · 64-bit <i>and</i> 32-bit · boots from USB · installs in minutes</p>
 
+<p align="center"><img src="docs/screenshot.jpg" width="720"></p>
+
 ---
 
 ## What it is
@@ -15,7 +17,7 @@ as a **Pentium 4 / Pentium M**.
 | | |
 |---|---|
 | **Base** | Debian 12 "bookworm": stable, with security updates until 2028 |
-| **Desktop** | Openbox + tint2 panel + jgmenu start menu, custom RevivOS theme. Idles at about 250 MB of RAM |
+| **Desktop** | Openbox + tint2 panel + jgmenu start menu, custom RevivOS theme. No heavy desktop environment |
 | **Apps** | Firefox, file manager, text editor, AbiWord, Gnumeric, PDF viewer, image viewer, mpv, calculator, screenshots, Synaptic, GParted |
 | **Revive Center** | Welcome screen, PC info (incl. battery health), Speed Boost tweaks, themes and wallpapers, and a one-click **App Shelf** |
 | **Made for old hardware** | zram compressed swap, earlyoom (stops freezes), compositor off by default, trimmed services, lots of Wi-Fi/GPU firmware included |

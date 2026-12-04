@@ -29,6 +29,8 @@ curl
 wget
 ca-certificates
 htop
+pciutils
+usbutils
 neofetch
 bash-completion
 zram-tools
