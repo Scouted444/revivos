@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs on the finished ISO tree: rename boot menu entries.
+echo "[revivos] branding boot menus"
+for f in $(find boot isolinux -type f \( -name '*.cfg' \) 2>/dev/null); do
+  sed -i -e 's/Live system/Start RevivOS/g' \
+         -e 's/Debian GNU\/Linux/RevivOS/g' \
+         -e 's/Graphical Debian Installer/Install RevivOS/g' "$f"
+done
+grep -rh "menuentry\|menu label" boot isolinux 2>/dev/null | head -n 12 || true

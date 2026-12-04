@@ -50,7 +50,6 @@ PRIORITY=100
 EOF
 systemctl enable zramswap.service 2>/dev/null || true
 systemctl enable earlyoom.service 2>/dev/null || true
-systemctl enable revivos-live.service 2>/dev/null || true
 # Things old machines rarely need running all the time
 systemctl disable cups-browsed.service 2>/dev/null || true
 systemctl disable ModemManager.service 2>/dev/null || true
