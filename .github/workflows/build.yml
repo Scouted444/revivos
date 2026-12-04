@@ -121,8 +121,9 @@ jobs:
           sleep 75; shot 4-after-login
           mon "sendkey esc"; sleep 1; mon "sendkey meta_l"; sleep 4; shot 5-start-menu
           mon "sendkey esc"; sleep 1
-          # Try each desktop style from a terminal
-          for st in seven classic xp ten mac unity gnome2 chromebook; do
+          # Close Revive Center so the screenshots show the desktop, then try each style from a terminal
+          mon "sendkey alt-f4"; sleep 2
+          for st in seven classic xp ten mac unity gnome2 chromebook revivos; do
             mon "sendkey ctrl-alt-t"; sleep 6
             typestr "revive-style $st"; mon "sendkey ret"; sleep 10; shot "6-style-$st"
             mon "sendkey meta_l"; sleep 4; shot "7-style-$st-menu"; mon "sendkey esc"; sleep 1

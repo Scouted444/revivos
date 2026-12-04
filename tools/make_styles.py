@@ -490,7 +490,7 @@ ring_logo(48, (255, 255, 255, 255), bg=(233, 84, 32, 255)).save(f"{d}/bfb.png")
 t = bg_block("#3c3b37", 96)                                                              # 1 top bar
 t += bg_block("#000000", 0, hover=("#ffffff", 12), rounded=3)                            # 2 hover
 t += bg_block("#2b2929", 100, ("#e95420", 100, 1), rounded=3)                            # 3 tooltip
-t += panel("PFSC", "100% 26", "top center horizontal", 1, padding="4 0 4")
+t += panel("PFSC", "100% 26", "top center horizontal", 1, padding="62 0 4")
 t += button("", "RevivOS Desktop", "DejaVu Sans Bold 9", "#dfdbd2", "10 0", 2, tooltip="Apps")
 t += tray(0, 16, "6 0 4") + clock("%a %b %-d  %-I:%M %p", "", "DejaVu Sans 9", color="#dfdbd2", bg=2)
 t += tooltip(3, "#ffffff")
