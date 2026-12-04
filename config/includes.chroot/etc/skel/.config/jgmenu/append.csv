@@ -1,0 +1,3 @@
+^sep()
+Lock Screen,light-locker-command -l,system-lock-screen
+Power...,revive-power,system-shutdown

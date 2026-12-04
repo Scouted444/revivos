@@ -1,0 +1,144 @@
+#!/bin/sh
+# RevivOS: system-wide setup that runs inside the image while it is being built.
+set -e
+echo "[revivos] system setup"
+
+VERSION="$(cat /usr/share/revivos/version 2>/dev/null || echo dev)"
+ARCH="$(dpkg --print-architecture)"
+
+# ---------- Identity ----------
+cat > /etc/os-release <<EOF
+PRETTY_NAME="RevivOS ${VERSION}"
+NAME="RevivOS"
+VERSION_ID="${VERSION}"
+VERSION="${VERSION} (based on Debian 12 bookworm)"
+VERSION_CODENAME=bookworm
+ID=revivos
+ID_LIKE=debian
+HOME_URL="https://github.com/Scouted444/revivos"
+SUPPORT_URL="https://github.com/Scouted444/revivos/issues"
+BUG_REPORT_URL="https://github.com/Scouted444/revivos/issues"
+EOF
+printf 'RevivOS %s \\n \\l\n\n' "$VERSION" > /etc/issue
+printf 'RevivOS %s\n' "$VERSION" > /etc/issue.net
+
+mkdir -p /etc/default/grub.d
+cat > /etc/default/grub.d/revivos.cfg <<'EOF'
+GRUB_DISTRIBUTOR="RevivOS"
+GRUB_TIMEOUT=3
+GRUB_CMDLINE_LINUX_DEFAULT="quiet"
+EOF
+
+# ---------- Desktop session ----------
+update-alternatives --set x-session-manager /usr/bin/openbox-session 2>/dev/null || true
+update-alternatives --set x-window-manager /usr/bin/openbox 2>/dev/null || true
+update-alternatives --set x-terminal-emulator /usr/bin/lxterminal 2>/dev/null || true
+update-alternatives --set x-www-browser /usr/bin/firefox-esr 2>/dev/null || true
+
+mkdir -p /etc/lightdm/lightdm.conf.d
+cat > /etc/lightdm/lightdm.conf.d/50-revivos.conf <<'EOF'
+[Seat:*]
+user-session=openbox
+greeter-session=lightdm-gtk-greeter
+EOF
+
+# ---------- Performance for old hardware ----------
+cat > /etc/default/zramswap <<'EOF'
+ALGO=lz4
+PERCENT=60
+PRIORITY=100
+EOF
+systemctl enable zramswap.service 2>/dev/null || true
+systemctl enable earlyoom.service 2>/dev/null || true
+systemctl enable revivos-live.service 2>/dev/null || true
+# Things old machines rarely need running all the time
+systemctl disable cups-browsed.service 2>/dev/null || true
+systemctl disable ModemManager.service 2>/dev/null || true
+systemctl mask apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+
+# NetworkManager should manage every interface
+if [ -f /etc/NetworkManager/NetworkManager.conf ]; then
+  sed -i 's/^managed=false/managed=true/' /etc/NetworkManager/NetworkManager.conf
+fi
+
+# Firefox: lighter defaults for low-RAM machines
+mkdir -p /usr/lib/firefox-esr/defaults/pref
+cat > /usr/lib/firefox-esr/defaults/pref/revivos.js <<'EOF'
+pref("browser.startup.homepage", "https://duckduckgo.com");
+pref("browser.sessionstore.interval", 60000);
+pref("dom.ipc.processCount", 2);
+pref("browser.tabs.unloadOnLowMemory", true);
+pref("toolkit.cosmeticAnimations.enabled", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("browser.newtabpage.activity-stream.feeds.topsites", true);
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+EOF
+
+# Hide menu entries that just clutter the start menu
+for f in openbox obconf-qt lxrandr-autostart debian-uxterm debian-xterm xterm uxterm \
+         display-im6.q16 im-config gnumeric-ssconvert yad-icon-browser vim nm-connection-editor \
+         lxterminal-root picom; do
+  [ -f "/usr/share/applications/$f.desktop" ] && echo "NoDisplay=true" >> "/usr/share/applications/$f.desktop"
+done
+
+# ---------- Installer (Calamares) branding ----------
+if [ -d /etc/calamares/branding/debian ]; then
+  rm -rf /etc/calamares/branding/revivos
+  cp -a /etc/calamares/branding/debian /etc/calamares/branding/revivos
+  B=/etc/calamares/branding/revivos/branding.desc
+  sed -i \
+    -e 's/^componentName:.*/componentName:  revivos/' \
+    -e 's/^\( *productName:\).*/\1         "RevivOS"/' \
+    -e 's/^\( *shortProductName:\).*/\1    "RevivOS"/' \
+    -e "s/^\( *version:\).*/\1             \"${VERSION}\"/" \
+    -e "s/^\( *shortVersion:\).*/\1        \"${VERSION}\"/" \
+    -e "s/^\( *versionedName:\).*/\1       \"RevivOS ${VERSION}\"/" \
+    -e "s/^\( *shortVersionedName:\).*/\1  \"RevivOS ${VERSION}\"/" \
+    -e 's/^\( *bootloaderEntryName:\).*/\1 "RevivOS"/' \
+    -e 's|^\( *productUrl:\).*|\1          "https://github.com/Scouted444/revivos"|' \
+    -e 's|^\( *supportUrl:\).*|\1          "https://github.com/Scouted444/revivos/issues"|' \
+    -e 's|^\( *knownIssuesUrl:\).*|\1      "https://github.com/Scouted444/revivos/issues"|' \
+    -e 's|^\( *releaseNotesUrl:\).*|\1     "https://github.com/Scouted444/revivos/releases"|' \
+    "$B"
+  if [ -f /usr/share/revivos/logo.png ]; then
+    for img in logo.png debian-logo.png; do
+      [ -f "/etc/calamares/branding/revivos/$img" ] && cp /usr/share/revivos/logo.png "/etc/calamares/branding/revivos/$img"
+    done
+  fi
+  [ -f /etc/calamares/settings.conf ] && sed -i 's/^branding:.*/branding: revivos/' /etc/calamares/settings.conf
+  # Welcome text says Debian in a few places
+  grep -rl "Debian" /etc/calamares/branding/revivos/ 2>/dev/null | grep -E '\.(desc|qml)$' | \
+    xargs -r sed -i 's/Debian GNU\/Linux/RevivOS/g; s/Debian 12/RevivOS/g'
+fi
+
+# ---------- Offline bootloader install for Calamares ----------
+# Debian's Calamares config downloads grub-pc / grub-efi-* while installing, which
+# fails on machines with no internet (very common for old devices with flaky Wi-Fi).
+# Ship those packages inside the image and install them from there.
+mkdir -p /opt/revivos/debs
+(
+  cd /opt/revivos/debs
+  apt-get update -qq || true
+  PKGS="grub-pc grub-efi-ia32"
+  [ "$ARCH" = "amd64" ] && PKGS="$PKGS grub-efi-amd64"
+  for p in $PKGS; do apt-get download "$p" || echo "[revivos] WARN: could not download $p"; done
+  ls -la
+)
+
+BLC="$(dpkg -L calamares-settings-debian 2>/dev/null | grep '/bootloader-config$' | head -n1 || true)"
+[ -z "$BLC" ] && BLC=/usr/sbin/bootloader-config
+mkdir -p "$(dirname "$BLC")"
+cp /usr/share/revivos/bootloader-config "$BLC"
+chmod 755 "$BLC"
+echo "[revivos] bootloader-config installed at $BLC"
+
+# ---------- Misc ----------
+# Make sure our scripts are executable
+chmod 755 /usr/local/bin/* 2>/dev/null || true
+# Rebuild icon / desktop caches
+gtk-update-icon-cache -f /usr/share/icons/Papirus 2>/dev/null || true
+gtk-update-icon-cache -f /usr/share/icons/Papirus-Dark 2>/dev/null || true
+update-desktop-database 2>/dev/null || true
+
+echo "[revivos] system setup done"

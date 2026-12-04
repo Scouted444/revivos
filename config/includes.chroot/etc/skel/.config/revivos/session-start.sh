@@ -1,0 +1,40 @@
+#!/bin/sh
+# Started by Openbox. Everything is backgrounded so the desktop appears fast.
+CONF="$HOME/.config/revivos/settings"
+[ -f "$CONF" ] && . "$CONF"
+
+xsetroot -solid "#1b1e2b" &
+lxpolkit &
+numlockx on 2>/dev/null &
+xdg-user-dirs-update &
+
+# Desktop (wallpaper + icons) and panel
+pcmanfm --desktop --profile default &
+tint2 &
+
+# Optional compositor (shadows/transparency) - off by default for speed
+if [ "${COMPOSITOR:-off}" = "on" ]; then picom --config "$HOME/.config/picom/picom.conf" -b; fi
+
+# Tray apps
+sleep 1
+nm-applet &
+volumeicon &
+xfce4-power-manager &
+dunst &
+light-locker --lock-on-suspend &
+blueman-applet 2>/dev/null &
+
+# Live session: put the installer on the desktop
+if [ -d /run/live/medium ]; then
+  mkdir -p "$HOME/Desktop"
+  cp /usr/share/applications/install-revivos.desktop "$HOME/Desktop/" 2>/dev/null
+  chmod +x "$HOME/Desktop/install-revivos.desktop" 2>/dev/null
+  # pcmanfm asks before running desktop launchers unless they are marked trusted
+  gio set "$HOME/Desktop/install-revivos.desktop" metadata::trusted true 2>/dev/null
+fi
+
+# Welcome screen on first login
+if [ ! -f "$HOME/.config/revivos/welcomed" ]; then
+  sleep 2
+  revive-center --welcome &
+fi

@@ -1,0 +1,37 @@
+#!/bin/sh
+# RevivOS replacement for Debian's Calamares "bootloader-config" step.
+# Installs the right GRUB package into the freshly installed system, from the
+# copies shipped on the ISO (works without internet), falling back to apt.
+set -e
+
+CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g")
+if [ -z "$CHROOT" ] || [ ! -d "$CHROOT" ]; then
+  echo "bootloader-config: could not find the target system" >&2
+  exit 1
+fi
+
+ARCH=$(chroot "$CHROOT" dpkg --print-architecture)
+if [ -d /sys/firmware/efi/efivars ] || [ -d /sys/firmware/efi ]; then
+  FWSIZE=$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null || echo 64)
+  if [ "$ARCH" = "amd64" ] && [ "$FWSIZE" = "64" ]; then
+    PKG=grub-efi-amd64
+  else
+    PKG=grub-efi-ia32          # 32-bit UEFI (old Atom tablets / netbooks)
+  fi
+else
+  PKG=grub-pc                  # classic BIOS
+fi
+echo " * RevivOS: installing $PKG into target"
+
+DEB=$(ls /opt/revivos/debs/${PKG}_*.deb 2>/dev/null | head -n1 || true)
+export DEBIAN_FRONTEND=noninteractive
+if [ -n "$DEB" ]; then
+  cp "$DEB" "$CHROOT/tmp/"
+  if chroot "$CHROOT" dpkg -i "/tmp/$(basename "$DEB")"; then
+    rm -f "$CHROOT/tmp/$(basename "$DEB")"
+    exit 0
+  fi
+  rm -f "$CHROOT/tmp/$(basename "$DEB")"
+  echo " * offline install failed, trying apt"
+fi
+chroot "$CHROOT" apt-get -y install "$PKG"

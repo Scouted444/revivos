@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install RevivOS
+Comment=Install RevivOS onto this computer's hard drive
+Exec=install-revivos
+Icon=calamares
+Terminal=false
+Categories=System;

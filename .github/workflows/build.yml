@@ -1,0 +1,86 @@
+name: Build RevivOS ISOs
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ISO (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, i386]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo docker image prune -af || true
+          df -h /
+
+      - name: Pick version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="$(date +%Y.%m)-build${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build ISO in Debian 12 container
+        run: |
+          sudo docker run --rm --privileged \
+            -e REVIVOS_VERSION="${{ steps.ver.outputs.version }}" \
+            -v "$PWD":/build -w /build debian:bookworm bash -c '
+              set -e
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                live-build debootstrap squashfs-tools xorriso isolinux syslinux-common \
+                grub-efi-amd64-bin grub-pc-bin mtools dosfstools ca-certificates cpio rsync
+              ./build.sh ${{ matrix.arch }}
+            '
+          ls -la *.iso
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.arch }}
+          path: build-${{ matrix.arch }}.log
+          if-no-files-found: ignore
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: revivos-${{ matrix.arch }}-iso
+          path: |
+            *.iso
+            *.iso.sha256
+          compression-level: 0
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RevivOS ${{ steps.ver.outputs.version }}
+          files: |
+            *.iso
+            *.iso.sha256
+          body: |
+            **Which file do I download?**
+            - `...-amd64.hybrid.iso` - most computers from about 2007 onward (64-bit, BIOS or UEFI)
+            - `...-i386.hybrid.iso` - older 32-bit PCs (Pentium 4, Pentium M, early Atom netbooks)
+
+            Write it to a USB stick with [balenaEtcher](https://etcher.balena.io/) or [Rufus](https://rufus.ie/) (DD mode), then boot from it.
+            See the README for full instructions.

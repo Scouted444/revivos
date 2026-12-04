@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Revive Center
+Comment=Welcome, system info, speed tweaks, app shelf and installer
+Exec=revive-center
+Icon=revive-center
+Terminal=false
+Categories=Settings;System;

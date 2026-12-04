@@ -1,0 +1,2 @@
+# RevivOS session startup (runs once per login)
+~/.config/revivos/session-start.sh &
