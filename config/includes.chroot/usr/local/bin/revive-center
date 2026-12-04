@@ -465,10 +465,79 @@ class SpeedPage:
 
 
 class LookPage:
+    # gtk: GTK3/2 widget theme   icons: icon theme   dark: prefer-dark-theme
+    # ob: openbox window-border theme (titlebars, menus, Alt+Tab)
+    # panel: key into PANEL_PALETTES - recolors the taskbar + start menu to match
+    # wallpaper: file in /usr/share/backgrounds/revivos to switch to, or None to leave it
+    # compositor: "on"/"off" to force picom, or None to leave it as it is
     THEMES = {
-        "Dark": ("Arc-Dark", "Papirus-Dark", True),
-        "Light": ("Arc", "Papirus", False),
-        "Dark titlebars": ("Arc-Darker", "Papirus-Dark", False),
+        "Dark":           dict(gtk="Arc-Dark",   icons="Papirus-Dark", dark=True,
+                                ob="RevivOS", panel="Default",
+                                wallpaper=None, compositor=None),
+        "Light":          dict(gtk="Arc",        icons="Papirus",      dark=False,
+                                ob="RevivOS", panel="Default",
+                                wallpaper=None, compositor=None),
+        "Dark titlebars": dict(gtk="Arc-Darker", icons="Papirus-Dark", dark=False,
+                                ob="RevivOS", panel="Default",
+                                wallpaper=None, compositor=None),
+        "Classic":        dict(gtk="Adwaita",    icons="Adwaita",      dark=False,
+                                ob="RevivOS-Classic", panel="Classic",
+                                wallpaper="05-classic.jpg", compositor="off"),
+        "Aero":           dict(gtk="Arc",        icons="Papirus",      dark=False,
+                                ob="RevivOS-Aero", panel="Aero",
+                                wallpaper="06-aero.jpg", compositor="on"),
+    }
+
+    # Each numbered block below matches the "# N: ..." sections in tint2rc,
+    # in the exact order those 6 colour lines already appear in each block:
+    # background_color, border_color, *_hover (x2), *_pressed (x2).
+    # Blocks 2 (plain task) and 6 (urgent task, semantic red) are the same
+    # in every theme, so they're shared rather than repeated per palette.
+    _TASK_NORMAL = ["#ffffff"] * 6
+    _URGENT = ["#ff6b6b"] * 6
+    PANEL_PALETTES = {
+        "Default": {
+            1: ["#161925", "#000000", "#161925", "#000000", "#161925", "#000000"],
+            2: _TASK_NORMAL,
+            3: ["#ffffff", "#4fd1a5", "#ffffff", "#4fd1a5", "#ffffff", "#4fd1a5"],
+            4: ["#4fd1a5", "#4fd1a5", "#6fe3bb", "#6fe3bb", "#38b48b", "#38b48b"],
+            5: ["#22263a", "#4fd1a5", "#22263a", "#4fd1a5", "#22263a", "#4fd1a5"],
+            6: _URGENT,
+            "font": dict(button_font_color="#10131c", task_font_color="#c9cfe0",
+                        task_active_font_color="#ffffff", task_iconified_font_color="#8088a0",
+                        clock_font_color="#ffffff", tooltip_font_color="#ffffff"),
+            "menu": dict(color_menu_bg="#161925", color_norm_fg="#dfe3ee", color_sel_bg="#4fd1a5",
+                        color_sel_border="#4fd1a5", color_sep_fg="#ffffff", color_title_fg="#4fd1a5",
+                        color_scroll_ind="#4fd1a5", color_menu_border="#4fd1a5"),
+        },
+        "Classic": {  # silver-and-navy, like Windows 2000
+            1: ["#c0c0c0", "#000000", "#c0c0c0", "#000000", "#c0c0c0", "#000000"],
+            2: _TASK_NORMAL,
+            3: ["#ffffff", "#000080", "#ffffff", "#000080", "#ffffff", "#000080"],
+            4: ["#000080", "#000080", "#1d3fa8", "#1d3fa8", "#00005c", "#00005c"],
+            5: ["#ffffe1", "#000000", "#ffffe1", "#000000", "#ffffe1", "#000000"],
+            6: _URGENT,
+            "font": dict(button_font_color="#ffffff", task_font_color="#000000",
+                        task_active_font_color="#000000", task_iconified_font_color="#606060",
+                        clock_font_color="#000000", tooltip_font_color="#000000"),
+            "menu": dict(color_menu_bg="#c0c0c0", color_norm_fg="#000000", color_sel_bg="#000080",
+                        color_sel_border="#000080", color_sep_fg="#000000", color_title_fg="#000080",
+                        color_scroll_ind="#000080", color_menu_border="#000080"),
+        },
+        "Aero": {  # glossy blue glass taskbar, like Windows 7
+            1: ["#17395e", "#000000", "#17395e", "#000000", "#17395e", "#000000"],
+            2: _TASK_NORMAL,
+            3: ["#ffffff", "#3d8ef5", "#ffffff", "#3d8ef5", "#ffffff", "#3d8ef5"],
+            4: ["#3d8ef5", "#3d8ef5", "#6fb0ff", "#6fb0ff", "#1f5fc4", "#1f5fc4"],
+            5: ["#eef3f9", "#3d8ef5", "#eef3f9", "#3d8ef5", "#eef3f9", "#3d8ef5"],
+            6: _URGENT,
+            "font": dict(button_font_color="#ffffff", task_font_color="#d7e8ff",
+                        task_active_font_color="#ffffff", task_iconified_font_color="#9fc1e6",
+                        clock_font_color="#ffffff", tooltip_font_color="#0a2a4d"),
+            "menu": dict(color_menu_bg="#17395e", color_norm_fg="#d7e8ff", color_sel_bg="#3d8ef5",
+                        color_sel_border="#3d8ef5", color_sep_fg="#ffffff", color_title_fg="#3d8ef5",
+                        color_scroll_ind="#3d8ef5", color_menu_border="#3d8ef5"),
+        },
     }
 
     def __init__(self, win):
@@ -478,6 +547,10 @@ class LookPage:
         for name in self.THEMES:
             r.pack_start(button(name, cb=lambda n=name: self.set_theme(n)), False, False, 0)
         th.pack_start(r, False, False, 0)
+        th.pack_start(label("Classic matches old Windows (flat, square, no effects). Aero turns on "
+                            "the compositor for a glassy, translucent look - fine on most machines "
+                            "from the last ~15 years, but try Classic first on very old graphics.",
+                            "rc-sub", wrap=True), False, False, 0)
         th.pack_start(label("Apps that are already open pick up the theme after a restart.", "rc-sub"),
                       False, False, 0)
         box.pack_start(th, False, False, 0)
@@ -523,7 +596,8 @@ class LookPage:
         box.pack_start(more, False, False, 0)
 
     def set_theme(self, name):
-        gtk_theme, icons, dark = self.THEMES[name]
+        t = self.THEMES[name]
+        gtk_theme, icons, dark = t["gtk"], t["icons"], t["dark"]
         ini = os.path.join(HOME, ".config/gtk-3.0/settings.ini")
         os.makedirs(os.path.dirname(ini), exist_ok=True)
         lines = []
@@ -552,11 +626,108 @@ class LookPage:
         st = Gtk.Settings.get_default()
         st.set_property("gtk-theme-name", gtk_theme)
         st.set_property("gtk-icon-theme-name", icons)
+
+        self.set_openbox_theme(t["ob"])
+        self.set_panel_theme(t["panel"])
+
+        if t["wallpaper"]:
+            path = os.path.join("/usr/share/backgrounds/revivos", t["wallpaper"])
+            if os.path.exists(path):
+                spawn(["pcmanfm", "--set-wallpaper", path, "--wallpaper-mode", "crop"])
+
+        if t["compositor"] is not None:
+            save_setting("COMPOSITOR", t["compositor"])
+            subprocess.run(["pkill", "-x", "picom"])
+            if t["compositor"] == "on":
+                spawn(["picom", "--config", os.path.join(HOME, ".config/picom/picom.conf"), "-b"])
+
         # restart desktop + panel so they pick the theme up
         subprocess.run(["pkill", "-x", "tint2"])
         spawn(["tint2"])
         spawn(["pcmanfm", "--desktop-off"])
         GLib.timeout_add(600, lambda: spawn(["pcmanfm", "--desktop", "--profile", "default"]) or False)
+
+    @staticmethod
+    def set_openbox_theme(ob_theme):
+        """Swap the window-border theme (titlebars, menus, Alt+Tab) and
+        reconfigure the running Openbox session so it applies live."""
+        rc = os.path.join(HOME, ".config/openbox/rc.xml")
+        try:
+            with open(rc) as f:
+                txt = f.read()
+        except OSError:
+            return
+        new_txt = re.sub(r"(<theme>\s*<name>)[^<]*(</name>)", rf"\g<1>{ob_theme}\g<2>", txt, count=1)
+        if new_txt == txt:
+            return
+        with open(rc, "w") as f:
+            f.write(new_txt)
+        subprocess.run(["openbox", "--reconfigure"])
+
+    @classmethod
+    def set_panel_theme(cls, panel_name):
+        """Recolor the taskbar (tint2) and start menu (jgmenu) to match.
+
+        Rewrites colours unconditionally from the chosen palette rather than
+        substituting known-old values, so switching themes is idempotent no
+        matter which theme was active before.
+        """
+        palette = cls.PANEL_PALETTES[panel_name]
+        tint2rc = os.path.join(HOME, ".config/tint2/tint2rc")
+        try:
+            with open(tint2rc) as f:
+                lines = f.read().splitlines()
+        except OSError:
+            lines = None
+        if lines is not None:
+            color_keys = ("background_color", "border_color", "background_color_hover",
+                         "border_color_hover", "background_color_pressed", "border_color_pressed")
+            block = None
+            idx = 0
+            out = []
+            for ln in lines:
+                m = re.match(r"#\s*(\d+):", ln)
+                if m:
+                    block = int(m.group(1))
+                    idx = 0
+                    out.append(ln)
+                    continue
+                key = ln.split("=", 1)[0].strip()
+                tokens = ln.split()
+                if block in palette and key in color_keys:
+                    alpha = tokens[-1] if tokens and tokens[-1].isdigit() else "100"
+                    new_hex = palette[block][idx]
+                    out.append(f"{key} = {new_hex} {alpha}")
+                    idx += 1
+                elif key in palette["font"]:
+                    alpha = tokens[-1] if tokens and tokens[-1].isdigit() else "100"
+                    out.append(f"{key} = {palette['font'][key]} {alpha}")
+                else:
+                    out.append(ln)
+            with open(tint2rc, "w") as f:
+                f.write("\n".join(out) + "\n")
+
+        jgmenurc = os.path.join(HOME, ".config/jgmenu/jgmenurc")
+        try:
+            with open(jgmenurc) as f:
+                lines = f.read().splitlines()
+        except OSError:
+            lines = None
+        if lines is not None:
+            out = []
+            for ln in lines:
+                key = ln.split("=", 1)[0].strip()
+                if key in palette["menu"]:
+                    parts = ln.split()
+                    alpha = parts[-1] if parts and parts[-1].isdigit() else "100"
+                    pad = " " * max(1, 20 - len(key))
+                    out.append(f"{key}{pad}= {palette['menu'][key]} {alpha}")
+                else:
+                    out.append(ln)
+            with open(jgmenurc, "w") as f:
+                f.write("\n".join(out) + "\n")
+
+        subprocess.run(["pkill", "-x", "jgmenu"])
 
     def pick_wallpaper(self):
         dlg = Gtk.FileChooserDialog(title="Choose a wallpaper", action=Gtk.FileChooserAction.OPEN)

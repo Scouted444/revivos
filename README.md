@@ -17,7 +17,7 @@ as a **Pentium 4 / Pentium M**.
 | | |
 |---|---|
 | **Base** | Debian 12 "bookworm": stable, with security updates until 2028 |
-| **Desktop** | Openbox + tint2 panel + jgmenu start menu, custom RevivOS theme. No heavy desktop environment |
+| **Desktop** | Openbox + tint2 panel + jgmenu start menu. Three themes: the default, a flat **Classic** look (Windows 2000-style), and a glossy **Aero** look (Windows 7-style glass). No heavy desktop environment |
 | **Apps** | Firefox, file manager, text editor, AbiWord, Gnumeric, PDF viewer, image viewer, mpv, calculator, screenshots, Synaptic, GParted |
 | **Revive Center** | Welcome screen, PC info (incl. battery health), Speed Boost tweaks, themes and wallpapers, and a one-click **App Shelf** |
 | **Made for old hardware** | zram compressed swap, earlyoom (stops freezes), compositor off by default, trimmed services, lots of Wi-Fi/GPU firmware included |
@@ -77,7 +77,7 @@ config/includes.chroot/               # files copied straight into the OS
   etc/skel/.config/                   #   default desktop config (openbox, tint2, jgmenu...)
   usr/local/bin/revive-center         #   Revive Center app (Python + GTK3)
   usr/local/sbin/revive-helper        #   admin actions used by Revive Center
-  usr/share/themes/RevivOS/           #   window theme
+  usr/share/themes/RevivOS*/          #   window themes (default, Classic, Aero)
   usr/share/backgrounds/revivos/      #   wallpapers
 tools/make_art.py                     # regenerates the wallpapers
 ```

@@ -104,4 +104,42 @@ noise(img, seed=3).save(f"{OUT}/03-retro.jpg", quality=90)
 img = gradient((24, 27, 40), (30, 34, 50))
 img = ring(img, W // 2, H // 2, 150, 20, (79, 209, 165), 26)
 img.save(f"{OUT}/04-slate.jpg", quality=92)
+
+# 5. Classic - flat teal, the stock Windows 98/2000 desktop color.
+# Deliberately plain: no gradient, no glow, cheapest possible to draw.
+img = Image.new("RGB", (W, H), (0, 128, 128))
+img = noise(img, amt=4, seed=5)
+img.save(f"{OUT}/05-classic.jpg", quality=85)
+
+# 6. Aero - glassy blue "ribbon" in the spirit of the Windows 7 default:
+# a deep-to-light vertical blue with bright diagonal glass streaks and a
+# soft glow pooling in the lower right, like light through frosted glass.
+def vgrad(c1, c2):
+    img = Image.new("RGB", (W, H))
+    px = img.load()
+    for y in range(H):
+        t = y / H
+        row = tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3))
+        for x in range(W):
+            px[x, y] = row
+    return img
+
+img = vgrad((8, 40, 110), (120, 195, 245))
+img = add(img, soft([(900, 500, 2400, 1400, (120, 170, 255)),
+                     (-300, 650, 900, 1250, (60, 130, 230))], blur=90))
+band = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+db = ImageDraw.Draw(band)
+for i in range(5):
+    x0 = -400 + i * 460
+    # wide soft streak
+    db.polygon([(x0, H), (x0 + 260, H), (x0 + 760, 0), (x0 + 500, 0)],
+              fill=(255, 255, 255, 30))
+    # thin bright highlight along its leading edge - the "glass" line
+    db.polygon([(x0 + 240, H), (x0 + 270, H), (x0 + 770, 0), (x0 + 740, 0)],
+              fill=(255, 255, 255, 90))
+img = img.convert("RGBA")
+img.alpha_composite(band.filter(ImageFilter.GaussianBlur(2)))
+img = img.convert("RGB")
+noise(img, seed=6).save(f"{OUT}/06-aero.jpg", quality=92)
+
 print("done")
