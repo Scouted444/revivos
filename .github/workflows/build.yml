@@ -84,3 +84,42 @@ jobs:
 
             Write it to a USB stick with [balenaEtcher](https://etcher.balena.io/) or [Rufus](https://rufus.ie/) (DD mode), then boot from it.
             See the README for full instructions.
+
+  boot-test:
+    name: Boot test (${{ matrix.arch }}, 1 GB RAM)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, i386]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: revivos-${{ matrix.arch }}-iso
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 imagemagick socat
+          sudo chmod 666 /dev/kvm || true
+      - name: Boot ISO and take screenshots
+        run: |
+          ISO=$(ls *.iso | head -n1)
+          QEMU=qemu-system-x86_64; CPU=host
+          [ "${{ matrix.arch }}" = "i386" ] && QEMU=qemu-system-i386 && CPU=pentium3
+          ACCEL="-enable-kvm"; [ -w /dev/kvm ] || ACCEL=""
+          [ -z "$ACCEL" ] && CPU=max
+          $QEMU $ACCEL -cpu $CPU -m 1024 -smp 2 -cdrom "$ISO" -boot d -vga std \
+            -display none -monitor unix:/tmp/mon.sock,server,nowait -daemonize
+          shot() { echo "screendump /tmp/$1.ppm" | socat - unix-connect:/tmp/mon.sock >/dev/null; sleep 2; convert /tmp/$1.ppm "shot-$1.png"; }
+          sleep 12; shot 1-bootmenu
+          echo "sendkey ret" | socat - unix-connect:/tmp/mon.sock >/dev/null
+          for t in 60 120 180 240; do sleep 60; shot "2-after-${t}s"; done
+          echo "info status" | socat - unix-connect:/tmp/mon.sock
+          echo quit | socat - unix-connect:/tmp/mon.sock || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-screenshots-${{ matrix.arch }}
+          path: shot-*.png
