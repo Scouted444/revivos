@@ -111,11 +111,32 @@ jobs:
           ACCEL="-enable-kvm"; [ -w /dev/kvm ] || ACCEL=""
           [ -z "$ACCEL" ] && CPU=max
           $QEMU $ACCEL -cpu $CPU -m 1024 -smp 2 -cdrom "$ISO" -boot d -vga std \
-            -display none -monitor unix:/tmp/mon.sock,server,nowait -daemonize
-          shot() { echo "screendump /tmp/$1.ppm" | socat - unix-connect:/tmp/mon.sock >/dev/null; sleep 2; convert /tmp/$1.ppm "shot-$1.png"; }
+            -display none -monitor unix:/tmp/mon.sock,server,nowait -serial file:serial.log -daemonize
+          mon() { echo "$1" | socat - unix-connect:/tmp/mon.sock >/dev/null; }
+          shot() { mon "screendump /tmp/$1.ppm"; sleep 2; convert /tmp/$1.ppm "shot-$1.png"; }
+          typestr() {  # type text into the VM keyboard
+            local s="$1" i c k
+            for ((i=0; i<${#s}; i++)); do
+              c="${s:$i:1}"
+              case "$c" in
+                " ") k=spc;; "=") k=equal;; ".") k=dot;; "-") k=minus;; "_") k=shift-minus;; "/") k=slash;;
+                [A-Z]) k="shift-${c,,}";; *) k="$c";;
+              esac
+              mon "sendkey $k"; sleep 0.1
+            done
+          }
           sleep 12; shot 1-bootmenu
-          echo "sendkey ret" | socat - unix-connect:/tmp/mon.sock >/dev/null
-          for t in 60 120 180 240; do sleep 60; shot "2-after-${t}s"; done
+          # Add serial console logging to the default entry, then boot it
+          mon "sendkey tab"; sleep 1
+          typestr " console=tty0 console=ttyS0,115200 systemd.journald.forward_to_console=1"
+          mon "sendkey ret"
+          sleep 90; shot 2-after-90s
+          sleep 60; shot 3-after-150s
+          # If we are sitting at the login screen, log in as the live user
+          typestr "revivo"; mon "sendkey tab"; sleep 1; typestr "live"; mon "sendkey ret"
+          sleep 75; shot 4-after-login
+          echo "----- serial log (filtered) -----"
+          grep -aiE "lightdm|autologin|live-config|openbox|revivo|failed|error" serial.log | tail -n 120 || true
           echo "info status" | socat - unix-connect:/tmp/mon.sock
           # Also print small copies into the log so they can be viewed without downloading artifacts
           for f in shot-*.png; do
