@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launch the Calamares installer with admin rights
+if command -v install-debian >/dev/null 2>&1; then exec install-debian; fi
+exec pkexec calamares

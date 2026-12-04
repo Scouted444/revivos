@@ -1,0 +1,10 @@
+#!/bin/bash
+# Runs a revive-helper action in a terminal window so you can see progress.
+echo -e "\e[1;36m== RevivOS ==\e[0m  $*"
+echo
+if pkexec /usr/local/sbin/revive-helper "$@"; then
+  echo; echo -e "\e[1;32mDone!\e[0m"
+else
+  echo; echo -e "\e[1;31mSomething went wrong (see above).\e[0m Are you connected to the internet?"
+fi
+echo; read -r -p "Press Enter to close this window..." _

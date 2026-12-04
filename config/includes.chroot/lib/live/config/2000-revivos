@@ -1,0 +1,18 @@
+#!/bin/sh
+# live-config component: only runs when booted from the USB/DVD (live session).
+# Lets the live user run admin tools (installer, app shelf) without a password.
+# This file lives in RAM only, so it is NOT copied to installed systems.
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-revivos-live.rules <<'RULES'
+polkit.addRule(function(action, subject) {
+    if (subject.user == "revivo") { return polkit.Result.YES; }
+});
+RULES
+# Log straight into the desktop (the live user's password is "live")
+mkdir -p /etc/lightdm/lightdm.conf.d
+cat > /etc/lightdm/lightdm.conf.d/90-revivos-live.conf <<'CONF'
+[Seat:*]
+autologin-user=revivo
+autologin-user-timeout=0
+autologin-session=openbox
+CONF

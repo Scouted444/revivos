@@ -1,0 +1,38 @@
+#!/bin/bash
+# RevivOS privileged helper. Called via pkexec by Revive Center.
+set -e
+action="$1"; shift || true
+case "$action" in
+  install)
+    for p in "$@"; do [[ "$p" =~ ^[a-z0-9][a-z0-9+.-]*$ ]] || { echo "bad package name: $p"; exit 2; }; done
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+    ;;
+  remove)
+    for p in "$@"; do [[ "$p" =~ ^[a-z0-9][a-z0-9+.-]*$ ]] || { echo "bad package name: $p"; exit 2; }; done
+    DEBIAN_FRONTEND=noninteractive apt-get remove -y "$@"
+    apt-get autoremove -y
+    ;;
+  update)
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y
+    apt-get autoremove -y
+    ;;
+  clean)
+    echo "Cleaning package cache..."; apt-get clean
+    echo "Removing unused packages..."; apt-get autoremove -y
+    echo "Shrinking system logs..."; journalctl --vacuum-size=50M || true
+    rm -rf /var/tmp/* 2>/dev/null || true
+    ;;
+  swappiness)
+    v="${1:-60}"; [[ "$v" =~ ^[0-9]+$ ]] || exit 2
+    echo "vm.swappiness=$v" > /etc/sysctl.d/90-revivos-swappiness.conf
+    sysctl -q vm.swappiness="$v"
+    ;;
+  service)
+    state="$1"; svc="$2"
+    case "$svc" in cups.service|cups-browsed.service|bluetooth.service|ssh.service|zramswap.service|earlyoom.service) ;; *) echo "not allowed: $svc"; exit 2;; esac
+    if [ "$state" = on ]; then systemctl enable --now "$svc"; else systemctl disable --now "$svc"; fi
+    ;;
+  *) echo "usage: revive-helper install|remove|update|clean|swappiness|service ..."; exit 2 ;;
+esac

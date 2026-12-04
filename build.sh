@@ -45,7 +45,7 @@ echo "$VERSION" > config/includes.chroot/usr/share/revivos/version
 
 # ---- Boot menu branding (copy live-build's templates, then make them RevivOS) ----
 TPL=/usr/share/live/build/bootloaders
-for bl in isolinux grub-pc; do
+for bl in syslinux_common isolinux grub-pc; do
   [ -d "$TPL/$bl" ] || continue
   rm -rf "config/bootloaders/$bl"
   mkdir -p config/bootloaders

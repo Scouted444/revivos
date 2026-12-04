@@ -1,0 +1,768 @@
+#!/usr/bin/env python3
+"""Revive Center - RevivOS welcome screen, system info, tweaks and app shelf."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import platform
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib, Pango  # noqa: E402
+
+try:
+    import psutil
+except ImportError:  # still works, just with less info
+    psutil = None
+
+HOME = os.path.expanduser("~")
+CONF_DIR = os.path.join(HOME, ".config", "revivos")
+SETTINGS = os.path.join(CONF_DIR, "settings")
+WELCOMED = os.path.join(CONF_DIR, "welcomed")
+IS_LIVE = os.path.isdir("/run/live/medium")
+ACCENT = "#4fd1a5"
+
+
+def read_version():
+    try:
+        with open("/usr/share/revivos/version") as f:
+            return f.read().strip()
+    except OSError:
+        return "dev"
+
+
+VERSION = read_version()
+
+CSS = f"""
+window, .rc-bg {{ background-color: #161925; color: #dfe3ee; }}
+.rc-sidebar {{ background-color: #10131c; }}
+.rc-sidebar row {{ padding: 10px 14px; }}
+.rc-sidebar row:selected {{ background-color: alpha({ACCENT}, 0.18); color: #ffffff;
+                            border-left: 3px solid {ACCENT}; }}
+.rc-title {{ font-size: 22px; font-weight: bold; color: #ffffff; }}
+.rc-sub {{ color: #9aa3b8; }}
+.rc-card {{ background-color: #1e2233; border-radius: 8px; padding: 14px; }}
+.rc-card-title {{ font-weight: bold; color: #ffffff; }}
+.rc-big {{ font-size: 18px; font-weight: bold; color: {ACCENT}; }}
+.rc-accent {{ background-image: none; background-color: {ACCENT}; color: #10131c;
+              font-weight: bold; border: none; border-radius: 6px; padding: 8px 16px; }}
+.rc-accent:hover {{ background-color: #6fe3bb; }}
+.rc-btn {{ background-image: none; background-color: #2a2f45; color: #ffffff;
+           border: none; border-radius: 6px; padding: 6px 14px; }}
+.rc-btn:hover {{ background-color: #353b56; }}
+.rc-danger {{ background-image: none; background-color: #ff6b6b; color: #10131c;
+              border: none; border-radius: 6px; padding: 8px 16px; font-weight: bold; }}
+.rc-power-btn {{ background-image: none; background-color: #1e2233; color: #ffffff;
+                 border: none; border-radius: 10px; padding: 16px; min-width: 96px; }}
+.rc-power-btn:hover {{ background-color: alpha({ACCENT}, 0.25); }}
+.rc-tag {{ background-color: #2a2f45; border-radius: 4px; padding: 2px 6px; font-size: 10px; color: #c9cfe0; }}
+progressbar trough {{ min-height: 10px; border-radius: 5px; background-color: #2a2f45; border: none; }}
+progressbar progress {{ min-height: 10px; border-radius: 5px; background-color: {ACCENT}; border: none; }}
+"""
+
+# name, package(s), description, category, heavy?
+APP_SHELF = [
+    ("VLC", "vlc", "Plays almost any video or music file", "Media", False),
+    ("Audacious", "audacious", "Tiny, fast music player", "Media", False),
+    ("Kodi", "kodi", "Media center for TVs and big screens", "Media", True),
+    ("LibreOffice Writer", "libreoffice-writer libreoffice-gtk3", "Full word processor (Word compatible)", "Office", True),
+    ("LibreOffice Calc", "libreoffice-calc libreoffice-gtk3", "Full spreadsheet app (Excel compatible)", "Office", True),
+    ("Thunderbird", "thunderbird", "Email client", "Internet", True),
+    ("Chromium", "chromium", "Google's open-source browser", "Internet", True),
+    ("Transmission", "transmission-gtk", "Lightweight torrent client", "Internet", False),
+    ("HexChat", "hexchat", "IRC chat client", "Internet", False),
+    ("GIMP", "gimp", "Photo editor (like Photoshop)", "Creative", True),
+    ("Inkscape", "inkscape", "Vector drawing", "Creative", True),
+    ("Audacity", "audacity", "Record and edit audio", "Creative", False),
+    ("Pinta", "pinta", "Simple paint program (like Paint.NET)", "Creative", False),
+    ("Minetest", "minetest", "Open-source block building game", "Games", False),
+    ("SuperTuxKart", "supertuxkart", "Kart racing game", "Games", True),
+    ("Solitaire & Cards", "aisleriot", "Classic card games", "Games", False),
+    ("Minesweeper", "gnome-mines", "Classic Minesweeper", "Games", False),
+    ("DOSBox", "dosbox", "Run old DOS games and programs", "Retro", False),
+    ("RetroArch", "retroarch", "Emulators for retro consoles", "Retro", False),
+    ("Wine", "wine", "Run some Windows programs", "Tools", True),
+    ("Remote desktop (Remmina)", "remmina", "Control other computers", "Tools", False),
+    ("SSH server", "openssh-server", "Log into this PC from another computer", "Tools", False),
+    ("Samba file sharing", "samba", "Share folders with Windows PCs", "Tools", False),
+]
+
+SHORTCUTS = [
+    ("Super (Windows key)", "Open the Start menu"),
+    ("Super + E", "Files"),
+    ("Super + W", "Web browser"),
+    ("Super + T  /  Ctrl+Alt+T", "Terminal"),
+    ("Super + R", "Revive Center"),
+    ("Super + D", "Show desktop"),
+    ("Super + ← / →", "Snap window to left / right half"),
+    ("Super + ↑", "Maximize window"),
+    ("Alt + Tab", "Switch windows"),
+    ("Alt + F4", "Close window"),
+    ("Ctrl + Shift + Esc", "Task manager"),
+    ("Print Screen", "Screenshot"),
+    ("Super + L", "Lock screen"),
+]
+
+
+# ---------------------------------------------------------------- helpers
+def run(cmd):
+    try:
+        return subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True,
+                              text=True, timeout=10).stdout.strip()
+    except Exception:
+        return ""
+
+
+def spawn(args):
+    try:
+        subprocess.Popen(args, start_new_session=True)
+    except FileNotFoundError:
+        pass
+
+
+def term_action(*args):
+    """Run a privileged revive-helper action in a terminal window."""
+    spawn(["lxterminal", "--title=RevivOS", "-e", "revive-term-run " + " ".join(args)])
+
+
+def load_settings():
+    data = {}
+    try:
+        with open(SETTINGS) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    data[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return data
+
+
+def save_setting(key, value):
+    os.makedirs(CONF_DIR, exist_ok=True)
+    data = load_settings()
+    data[key] = value
+    with open(SETTINGS, "w") as f:
+        f.write("# RevivOS user settings (Revive Center edits this file)\n")
+        for k, v in data.items():
+            f.write(f"{k}={v}\n")
+
+
+def human(n):
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024:
+            return f"{n:.0f} {unit}" if unit in ("B", "KB") else f"{n:.1f} {unit}"
+        n /= 1024
+    return f"{n:.1f} PB"
+
+
+def cpu_name():
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    return re.sub(r"\s+", " ", line.split(":", 1)[1]).strip()
+    except OSError:
+        pass
+    return platform.processor() or "Unknown CPU"
+
+
+def gpu_name():
+    out = run("lspci 2>/dev/null | grep -Ei 'vga|3d|display'")
+    if out:
+        return out.splitlines()[0].split(":", 2)[-1].strip()
+    return "Unknown graphics"
+
+
+def mem_info():
+    if psutil:
+        vm = psutil.virtual_memory()
+        return vm.total, vm.total - vm.available
+    total = avail = 0
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemTotal"):
+                total = int(line.split()[1]) * 1024
+            elif line.startswith("MemAvailable"):
+                avail = int(line.split()[1]) * 1024
+    return total, total - avail
+
+
+def is_installed(pkgs):
+    first = pkgs.split()[0]
+    return run(f"dpkg-query -W -f='${{Status}}' {first} 2>/dev/null") == "install ok installed"
+
+
+def label(text, css=None, xalign=0.0, wrap=False, markup=False):
+    lbl = Gtk.Label()
+    if markup:
+        lbl.set_markup(text)
+    else:
+        lbl.set_text(text)
+    lbl.set_xalign(xalign)
+    if wrap:
+        lbl.set_line_wrap(True)
+        lbl.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    if css:
+        for c in css.split():
+            lbl.get_style_context().add_class(c)
+    return lbl
+
+
+def button(text, css="rc-btn", cb=None):
+    b = Gtk.Button(label=text)
+    b.get_style_context().add_class(css)
+    if cb:
+        b.connect("clicked", lambda *_: cb())
+    return b
+
+
+def card(title=None):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.get_style_context().add_class("rc-card")
+    if title:
+        box.pack_start(label(title, "rc-card-title"), False, False, 0)
+    return box
+
+
+def page(title, subtitle):
+    outer = Gtk.ScrolledWindow()
+    outer.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+    box.set_margin_start(26)
+    box.set_margin_end(26)
+    box.set_margin_top(22)
+    box.set_margin_bottom(22)
+    box.pack_start(label(title, "rc-title"), False, False, 0)
+    box.pack_start(label(subtitle, "rc-sub", wrap=True), False, False, 0)
+    outer.add(box)
+    return outer, box
+
+
+# ---------------------------------------------------------------- pages
+class WelcomePage:
+    def __init__(self, win):
+        self.widget, box = page(f"Welcome to RevivOS {VERSION}",
+                                "A fast, simple desktop that gives old computers a second life.")
+        hero = card()
+        icon = Gtk.Image.new_from_icon_name("revive-center", Gtk.IconSize.DIALOG)
+        icon.set_pixel_size(96)
+        row = Gtk.Box(spacing=18)
+        row.pack_start(icon, False, False, 0)
+        txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        if IS_LIVE:
+            txt.pack_start(label("You're running RevivOS from a USB stick or disc.", "rc-card-title"), False, False, 0)
+            txt.pack_start(label("Nothing on this computer has been changed. Try it out, and when you're "
+                                 "happy, install it to the hard drive so it runs even faster.", "rc-sub", wrap=True),
+                           False, False, 0)
+        else:
+            txt.pack_start(label("RevivOS is installed and ready.", "rc-card-title"), False, False, 0)
+            txt.pack_start(label("Check out Speed Boost for tweaks, and App Shelf to add more software.",
+                                 "rc-sub", wrap=True), False, False, 0)
+        row.pack_start(txt, True, True, 0)
+        hero.pack_start(row, False, False, 0)
+        btns = Gtk.Box(spacing=8)
+        if IS_LIVE:
+            btns.pack_start(button("Install RevivOS", "rc-accent", lambda: spawn(["install-revivos"])),
+                            False, False, 0)
+        btns.pack_start(button("App Shelf", cb=lambda: win.show_page("apps")), False, False, 0)
+        btns.pack_start(button("Speed Boost", cb=lambda: win.show_page("speed")), False, False, 0)
+        btns.pack_start(button("Connect to Wi-Fi", cb=lambda: spawn(["nm-connection-editor"])), False, False, 0)
+        hero.pack_start(btns, False, False, 4)
+        box.pack_start(hero, False, False, 0)
+
+        sc = card("Keyboard shortcuts")
+        grid = Gtk.Grid(column_spacing=24, row_spacing=6)
+        for i, (k, v) in enumerate(SHORTCUTS):
+            grid.attach(label(f"<b>{GLib.markup_escape_text(k)}</b>", markup=True), 0, i, 1, 1)
+            grid.attach(label(v, "rc-sub"), 1, i, 1, 1)
+        sc.pack_start(grid, False, False, 0)
+        box.pack_start(sc, False, False, 0)
+
+        tips = card("Tips for old computers")
+        for t in ("Close browser tabs you aren't using - the browser is the biggest memory user.",
+                  "Leave the compositor (shadows and fades) off on slow graphics chips.",
+                  "If Wi-Fi isn't detected, plug in an Ethernet cable and run Updates - many "
+                  "drivers arrive that way.",
+                  "Swapping an old hard drive for a cheap SSD is the single biggest speed-up you can buy."):
+            tips.pack_start(label("•  " + t, "rc-sub", wrap=True), False, False, 0)
+        box.pack_start(tips, False, False, 0)
+
+        chk = Gtk.CheckButton(label="Show this window when I log in")
+        chk.set_active(not os.path.exists(WELCOMED))
+        chk.connect("toggled", self.on_toggle)
+        box.pack_start(chk, False, False, 0)
+
+    @staticmethod
+    def on_toggle(chk):
+        os.makedirs(CONF_DIR, exist_ok=True)
+        if chk.get_active():
+            if os.path.exists(WELCOMED):
+                os.remove(WELCOMED)
+        else:
+            open(WELCOMED, "w").close()
+
+
+class SystemPage:
+    def __init__(self, win):
+        self.widget, box = page("This PC", "What's inside this computer, and how hard it's working.")
+        info = card("Hardware")
+        grid = Gtk.Grid(column_spacing=24, row_spacing=6)
+        total, _ = mem_info()
+        disk = shutil.disk_usage("/")
+        model = run("cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null | tr '\\n' ' '")
+        rows = [
+            ("Computer", model.strip() or "Unknown"),
+            ("Processor", f"{cpu_name()}  ({os.cpu_count()} threads, {platform.machine()})"),
+            ("Graphics", gpu_name()),
+            ("Memory", human(total)),
+            ("Disk (system)", f"{human(disk.used)} used of {human(disk.total)}"),
+            ("Firmware", "UEFI" if os.path.isdir("/sys/firmware/efi") else "Legacy BIOS"),
+            ("Kernel", platform.release()),
+            ("RevivOS", f"{VERSION}{'  (live session)' if IS_LIVE else ''}"),
+        ]
+        bat = run("cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1")
+        if bat:
+            full = run("cat /sys/class/power_supply/BAT*/energy_full /sys/class/power_supply/BAT*/charge_full 2>/dev/null | head -n1")
+            design = run("cat /sys/class/power_supply/BAT*/energy_full_design /sys/class/power_supply/BAT*/charge_full_design 2>/dev/null | head -n1")
+            health = ""
+            try:
+                health = f", health {int(full) * 100 // int(design)}%"
+            except (ValueError, ZeroDivisionError):
+                pass
+            rows.append(("Battery", f"{bat}% charged{health}"))
+        for i, (k, v) in enumerate(rows):
+            grid.attach(label(k, "rc-sub"), 0, i, 1, 1)
+            val = label(v, wrap=True)
+            val.set_selectable(True)
+            grid.attach(val, 1, i, 1, 1)
+        info.pack_start(grid, False, False, 0)
+        box.pack_start(info, False, False, 0)
+
+        live = card("Right now")
+        self.ram_lbl = label("")
+        self.ram_bar = Gtk.ProgressBar()
+        self.cpu_lbl = label("")
+        self.cpu_bar = Gtk.ProgressBar()
+        self.swap_lbl = label("", "rc-sub")
+        for w in (self.cpu_lbl, self.cpu_bar, self.ram_lbl, self.ram_bar, self.swap_lbl):
+            live.pack_start(w, False, False, 0)
+        live.pack_start(button("Open Task Manager", cb=lambda: spawn(["lxterminal", "-e", "htop"])),
+                        False, False, 4)
+        box.pack_start(live, False, False, 0)
+        self._last = None
+        self.tick()
+        GLib.timeout_add_seconds(2, self.tick)
+
+    def _cpu_percent(self):
+        if psutil:
+            return psutil.cpu_percent()
+        with open("/proc/stat") as f:
+            vals = [int(x) for x in f.readline().split()[1:]]
+        idle, total = vals[3] + vals[4], sum(vals)
+        pct = 0.0
+        if self._last:
+            di, dt = idle - self._last[0], total - self._last[1]
+            pct = 100.0 * (1 - di / dt) if dt else 0.0
+        self._last = (idle, total)
+        return pct
+
+    def tick(self):
+        if not self.widget.get_mapped() and self._last is not None:
+            return True
+        total, used = mem_info()
+        pct = self._cpu_percent()
+        self.cpu_lbl.set_text(f"Processor: {pct:.0f}%")
+        self.cpu_bar.set_fraction(min(pct / 100, 1))
+        self.ram_lbl.set_text(f"Memory: {human(used)} of {human(total)}")
+        self.ram_bar.set_fraction(used / total if total else 0)
+        if psutil:
+            sw = psutil.swap_memory()
+            self.swap_lbl.set_text(f"Compressed RAM (zram) swap in use: {human(sw.used)} of {human(sw.total)}")
+        if self._last is None:
+            self._last = (0, 0)
+        return True
+
+
+class SpeedPage:
+    def __init__(self, win):
+        self.win = win
+        self.widget, box = page("Speed Boost", "Tune RevivOS for the computer it's running on.")
+        s = load_settings()
+
+        comp = card("Visual effects")
+        row = Gtk.Box(spacing=12)
+        row.pack_start(label("Window shadows and fades (compositor).\nLooks nicer, but uses more power. "
+                             "Turn off on very old graphics.", "rc-sub", wrap=True), True, True, 0)
+        self.comp_sw = Gtk.Switch()
+        self.comp_sw.set_valign(Gtk.Align.CENTER)
+        self.comp_sw.set_active(s.get("COMPOSITOR", "off") == "on")
+        self.comp_sw.connect("notify::active", self.on_comp)
+        row.pack_start(self.comp_sw, False, False, 0)
+        comp.pack_start(row, False, False, 0)
+        box.pack_start(comp, False, False, 0)
+
+        mem = card("Memory")
+        mem.pack_start(label("RevivOS compresses memory in RAM (zram) so low-memory machines can keep more "
+                             "open, and stops runaway apps before the system freezes (earlyoom).",
+                             "rc-sub", wrap=True), False, False, 0)
+        r2 = Gtk.Box(spacing=8)
+        r2.pack_start(label("Swap eagerness:", "rc-sub"), False, False, 0)
+        for text, val in (("Low (lots of RAM)", "20"), ("Balanced", "60"), ("High (512 MB-1 GB RAM)", "100")):
+            r2.pack_start(button(text, cb=lambda v=val: term_action("swappiness", v)), False, False, 0)
+        mem.pack_start(r2, False, False, 0)
+        box.pack_start(mem, False, False, 0)
+
+        svc = card("Background services")
+        svc.pack_start(label("Turn off things you don't use to free memory and speed up startup.",
+                             "rc-sub", wrap=True), False, False, 0)
+        for name, unit in (("Printing", "cups.service"), ("Bluetooth", "bluetooth.service")):
+            r = Gtk.Box(spacing=8)
+            r.pack_start(label(name), True, True, 0)
+            r.pack_start(button("On", cb=lambda u=unit: term_action("service", "on", u)), False, False, 0)
+            r.pack_start(button("Off", cb=lambda u=unit: term_action("service", "off", u)), False, False, 0)
+            svc.pack_start(r, False, False, 0)
+        box.pack_start(svc, False, False, 0)
+
+        cl = card("Clean up")
+        cl.pack_start(label("Delete downloaded package files, old logs and leftovers to free disk space.",
+                            "rc-sub", wrap=True), False, False, 0)
+        r3 = Gtk.Box(spacing=8)
+        r3.pack_start(button("Clean up system", "rc-accent", lambda: term_action("clean")), False, False, 0)
+        r3.pack_start(button("Clear my thumbnails & cache", cb=self.clean_user), False, False, 0)
+        cl.pack_start(r3, False, False, 0)
+        self.clean_lbl = label("", "rc-sub")
+        cl.pack_start(self.clean_lbl, False, False, 0)
+        box.pack_start(cl, False, False, 0)
+
+        up = card("Updates")
+        up.pack_start(label("Get the latest security fixes and drivers (needs internet).", "rc-sub", wrap=True),
+                      False, False, 0)
+        up.pack_start(button("Check for updates", "rc-accent", lambda: term_action("update")), False, False, 0)
+        box.pack_start(up, False, False, 0)
+
+    def on_comp(self, sw, *_):
+        on = sw.get_active()
+        save_setting("COMPOSITOR", "on" if on else "off")
+        subprocess.run(["pkill", "-x", "picom"])
+        if on:
+            spawn(["picom", "--config", os.path.join(HOME, ".config/picom/picom.conf"), "-b"])
+
+    def clean_user(self):
+        freed = 0
+        for d in (os.path.join(HOME, ".cache", "thumbnails"), os.path.join(HOME, ".cache", "mozilla")):
+            if os.path.isdir(d):
+                for root, _, files in os.walk(d):
+                    for fn in files:
+                        try:
+                            freed += os.path.getsize(os.path.join(root, fn))
+                        except OSError:
+                            pass
+                shutil.rmtree(d, ignore_errors=True)
+        self.clean_lbl.set_text(f"Freed {human(freed)}.")
+
+
+class LookPage:
+    THEMES = {
+        "Dark": ("Arc-Dark", "Papirus-Dark", True),
+        "Light": ("Arc", "Papirus", False),
+        "Dark titlebars": ("Arc-Darker", "Papirus-Dark", False),
+    }
+
+    def __init__(self, win):
+        self.widget, box = page("Look & Feel", "Make it yours.")
+        th = card("Theme")
+        r = Gtk.Box(spacing=8)
+        for name in self.THEMES:
+            r.pack_start(button(name, cb=lambda n=name: self.set_theme(n)), False, False, 0)
+        th.pack_start(r, False, False, 0)
+        th.pack_start(label("Apps that are already open pick up the theme after a restart.", "rc-sub"),
+                      False, False, 0)
+        box.pack_start(th, False, False, 0)
+
+        wp = card("Wallpaper")
+        flow = Gtk.FlowBox()
+        flow.set_max_children_per_line(4)
+        flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        wdir = "/usr/share/backgrounds/revivos"
+        for fn in sorted(os.listdir(wdir)) if os.path.isdir(wdir) else []:
+            if not fn.lower().endswith((".png", ".jpg", ".jpeg")):
+                continue
+            path = os.path.join(wdir, fn)
+            try:
+                from gi.repository import GdkPixbuf
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 160, 90, False)
+                img = Gtk.Image.new_from_pixbuf(pb)
+            except Exception:
+                img = Gtk.Image.new_from_icon_name("image-x-generic", Gtk.IconSize.DIALOG)
+            b = Gtk.Button()
+            b.set_relief(Gtk.ReliefStyle.NONE)
+            b.add(img)
+            b.connect("clicked", lambda _b, p=path: spawn(["pcmanfm", "--set-wallpaper", p, "--wallpaper-mode", "crop"]))
+            flow.add(b)
+        wp.pack_start(flow, False, False, 0)
+        wp.pack_start(button("Choose my own picture...", cb=self.pick_wallpaper), False, False, 0)
+        box.pack_start(wp, False, False, 0)
+
+        pn = card("Panel")
+        r2 = Gtk.Box(spacing=8)
+        r2.pack_start(button("Panel at bottom", cb=lambda: self.panel_pos("bottom")), False, False, 0)
+        r2.pack_start(button("Panel at top", cb=lambda: self.panel_pos("top")), False, False, 0)
+        pn.pack_start(r2, False, False, 0)
+        box.pack_start(pn, False, False, 0)
+
+        more = card("More settings")
+        r3 = Gtk.Box(spacing=8)
+        r3.pack_start(button("Screen resolution", cb=lambda: spawn(["lxrandr"])), False, False, 0)
+        r3.pack_start(button("Advanced appearance", cb=lambda: spawn(["lxappearance"])), False, False, 0)
+        r3.pack_start(button("Window settings", cb=lambda: spawn(["obconf"])), False, False, 0)
+        r3.pack_start(button("Power & screen", cb=lambda: spawn(["xfce4-power-manager-settings"])), False, False, 0)
+        more.pack_start(r3, False, False, 0)
+        box.pack_start(more, False, False, 0)
+
+    def set_theme(self, name):
+        gtk_theme, icons, dark = self.THEMES[name]
+        ini = os.path.join(HOME, ".config/gtk-3.0/settings.ini")
+        os.makedirs(os.path.dirname(ini), exist_ok=True)
+        lines = []
+        if os.path.exists(ini):
+            with open(ini) as f:
+                lines = f.read().splitlines()
+        if not lines:
+            lines = ["[Settings]"]
+        kv = {"gtk-theme-name": gtk_theme, "gtk-icon-theme-name": icons,
+              "gtk-application-prefer-dark-theme": "1" if dark else "0"}
+        out, seen = [], set()
+        for ln in lines:
+            k = ln.split("=", 1)[0].strip()
+            if k in kv:
+                out.append(f"{k}={kv[k]}")
+                seen.add(k)
+            else:
+                out.append(ln)
+        out += [f"{k}={v}" for k, v in kv.items() if k not in seen]
+        with open(ini, "w") as f:
+            f.write("\n".join(out) + "\n")
+        gtk2 = os.path.join(HOME, ".gtkrc-2.0")
+        with open(gtk2, "w") as f:
+            f.write(f'gtk-theme-name="{gtk_theme}"\ngtk-icon-theme-name="{icons}"\n'
+                    'gtk-cursor-theme-name="DMZ-White"\ngtk-font-name="DejaVu Sans 9"\n')
+        st = Gtk.Settings.get_default()
+        st.set_property("gtk-theme-name", gtk_theme)
+        st.set_property("gtk-icon-theme-name", icons)
+        # restart desktop + panel so they pick the theme up
+        subprocess.run(["pkill", "-x", "tint2"])
+        spawn(["tint2"])
+        spawn(["pcmanfm", "--desktop-off"])
+        GLib.timeout_add(600, lambda: spawn(["pcmanfm", "--desktop", "--profile", "default"]) or False)
+
+    def pick_wallpaper(self):
+        dlg = Gtk.FileChooserDialog(title="Choose a wallpaper", action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Use", Gtk.ResponseType.OK)
+        flt = Gtk.FileFilter()
+        flt.set_name("Pictures")
+        flt.add_mime_type("image/*")
+        dlg.add_filter(flt)
+        if dlg.run() == Gtk.ResponseType.OK:
+            spawn(["pcmanfm", "--set-wallpaper", dlg.get_filename(), "--wallpaper-mode", "crop"])
+        dlg.destroy()
+
+    @staticmethod
+    def panel_pos(where):
+        rc = os.path.join(HOME, ".config/tint2/tint2rc")
+        try:
+            with open(rc) as f:
+                txt = f.read()
+            txt = re.sub(r"^panel_position = .*$", f"panel_position = {where} center horizontal", txt, flags=re.M)
+            with open(rc, "w") as f:
+                f.write(txt)
+            jg = os.path.join(HOME, ".config/jgmenu/jgmenurc")
+            with open(jg) as f:
+                j = f.read()
+            j = re.sub(r"^menu_valign .*$", f"menu_valign         = {where}", j, flags=re.M)
+            with open(jg, "w") as f:
+                f.write(j)
+        except OSError:
+            return
+        subprocess.run(["pkill", "-x", "tint2"])
+        subprocess.run(["pkill", "-x", "jgmenu"])
+        spawn(["tint2"])
+
+
+class AppsPage:
+    def __init__(self, win):
+        self.widget, box = page("App Shelf", "One-click installs of popular apps (needs internet). "
+                                "Apps tagged 'heavy' may be slow on machines with under 2 GB of RAM.")
+        self.rows = []
+        cats = []
+        for a in APP_SHELF:
+            if a[3] not in cats:
+                cats.append(a[3])
+        for cat in cats:
+            c = card(cat)
+            for name, pkgs, desc, cat2, heavy in APP_SHELF:
+                if cat2 != cat:
+                    continue
+                r = Gtk.Box(spacing=10)
+                txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                top = Gtk.Box(spacing=6)
+                top.pack_start(label(name, "rc-card-title"), False, False, 0)
+                if heavy:
+                    top.pack_start(label("heavy", "rc-tag"), False, False, 0)
+                txt.pack_start(top, False, False, 0)
+                txt.pack_start(label(desc, "rc-sub", wrap=True), False, False, 0)
+                r.pack_start(txt, True, True, 0)
+                b = Gtk.Button()
+                b.set_valign(Gtk.Align.CENTER)
+                b.connect("clicked", self.on_click, pkgs)
+                r.pack_start(b, False, False, 0)
+                self.rows.append((b, pkgs))
+                c.pack_start(r, False, False, 2)
+            box.pack_start(c, False, False, 0)
+        more = card("Want something else?")
+        more.pack_start(label("Synaptic can install any of the 60,000+ Debian packages.", "rc-sub"), False, False, 0)
+        more.pack_start(button("Open Synaptic", cb=lambda: spawn(["synaptic-pkexec"])), False, False, 0)
+        box.pack_start(more, False, False, 0)
+        self.refresh()
+        self.widget.connect("map", lambda *_: self.refresh())
+
+    def refresh(self):
+        for b, pkgs in self.rows:
+            ctx = b.get_style_context()
+            for c in ("rc-btn", "rc-accent"):
+                ctx.remove_class(c)
+            if is_installed(pkgs):
+                b.set_label("Remove")
+                ctx.add_class("rc-btn")
+            else:
+                b.set_label("Install")
+                ctx.add_class("rc-accent")
+        return False
+
+    def on_click(self, b, pkgs):
+        if b.get_label() == "Remove":
+            term_action("remove", *pkgs.split())
+        else:
+            term_action("install", *pkgs.split())
+
+
+# ---------------------------------------------------------------- windows
+class PowerWindow(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Power")
+        self.set_decorated(False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_keep_above(True)
+        self.set_resizable(False)
+        self.connect("key-press-event", lambda w, e: e.keyval == Gdk.KEY_Escape and Gtk.main_quit())
+        box = Gtk.Box(spacing=10)
+        box.set_margin_start(16)
+        box.set_margin_end(16)
+        box.set_margin_top(16)
+        box.set_margin_bottom(16)
+        items = [
+            ("Lock", "system-lock-screen", ["light-locker-command", "-l"]),
+            ("Log out", "system-log-out", ["openbox", "--exit"]),
+            ("Sleep", "system-suspend", ["systemctl", "suspend"]),
+            ("Restart", "system-reboot", ["systemctl", "reboot"]),
+            ("Shut down", "system-shutdown", ["systemctl", "poweroff"]),
+        ]
+        for name, icon, cmd in items:
+            b = Gtk.Button()
+            b.get_style_context().add_class("rc-power-btn")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG)
+            img.set_pixel_size(48)
+            v.pack_start(img, False, False, 0)
+            v.pack_start(label(name, xalign=0.5), False, False, 0)
+            b.add(v)
+            b.connect("clicked", self.do, cmd)
+            box.pack_start(b, False, False, 0)
+        self.add(box)
+        self.get_style_context().add_class("rc-bg")
+
+    @staticmethod
+    def do(_b, cmd):
+        spawn(cmd)
+        Gtk.main_quit()
+
+
+class MainWindow(Gtk.Window):
+    def __init__(self, start="welcome"):
+        super().__init__(title="Revive Center")
+        self.set_default_size(880, 600)
+        self.set_icon_name("revive-center")
+        self.set_wmclass("revive-center", "Revive Center")
+        self.connect("destroy", self.on_destroy)
+
+        hb = Gtk.Box()
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_duration(120)
+        side = Gtk.StackSidebar()
+        side.set_stack(self.stack)
+        side.set_size_request(190, -1)
+        side.get_style_context().add_class("rc-sidebar")
+
+        pages = [("welcome", "Welcome", WelcomePage), ("system", "This PC", SystemPage),
+                 ("speed", "Speed Boost", SpeedPage), ("look", "Look & Feel", LookPage),
+                 ("apps", "App Shelf", AppsPage)]
+        for key, title, cls in pages:
+            try:
+                pg = cls(self).widget
+            except Exception as exc:  # never let one broken page kill the app
+                pg = label(f"This page failed to load: {exc}", wrap=True)
+            self.stack.add_titled(pg, key, title)
+
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        left.get_style_context().add_class("rc-sidebar")
+        brand = label(f"<span size='large' weight='bold' foreground='{ACCENT}'>◉ RevivOS</span>\n"
+                      f"<span size='small' foreground='#9aa3b8'>version {VERSION}</span>", markup=True)
+        brand.set_margin_start(16)
+        brand.set_margin_top(16)
+        brand.set_margin_bottom(12)
+        left.pack_start(brand, False, False, 0)
+        left.pack_start(side, True, True, 0)
+        if IS_LIVE:
+            ib = button("Install RevivOS", "rc-accent", lambda: spawn(["install-revivos"]))
+            ib.set_margin_start(12)
+            ib.set_margin_end(12)
+            ib.set_margin_bottom(12)
+            left.pack_start(ib, False, False, 0)
+        hb.pack_start(left, False, False, 0)
+        hb.pack_start(self.stack, True, True, 0)
+        self.add(hb)
+        self.get_style_context().add_class("rc-bg")
+        self.show_all()
+        self.show_page(start)
+
+    def show_page(self, key):
+        if self.stack.get_child_by_name(key):
+            self.stack.set_visible_child_name(key)
+
+    @staticmethod
+    def on_destroy(*_):
+        Gtk.main_quit()
+
+
+def main():
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS.encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    args = sys.argv[1:]
+    if "--power" in args:
+        PowerWindow().show_all()
+    else:
+        start = "welcome"
+        for a in args:
+            if a.startswith("--page="):
+                start = a.split("=", 1)[1]
+        MainWindow(start)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()
