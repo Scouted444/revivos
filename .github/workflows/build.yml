@@ -117,6 +117,11 @@ jobs:
           echo "sendkey ret" | socat - unix-connect:/tmp/mon.sock >/dev/null
           for t in 60 120 180 240; do sleep 60; shot "2-after-${t}s"; done
           echo "info status" | socat - unix-connect:/tmp/mon.sock
+          # Also print small copies into the log so they can be viewed without downloading artifacts
+          for f in shot-*.png; do
+            convert "$f" -resize 800x -quality 70 "/tmp/${f%.png}.jpg"
+            echo "=====BEGIN $f"; base64 -w0 "/tmp/${f%.png}.jpg"; echo; echo "=====END $f"
+          done
           echo quit | socat - unix-connect:/tmp/mon.sock || true
       - uses: actions/upload-artifact@v4
         if: always()
