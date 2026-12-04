@@ -43,6 +43,21 @@ lb config \
 
 echo "$VERSION" > config/includes.chroot/usr/share/revivos/version
 
+# ---- Boot menu branding (copy live-build's templates, then make them RevivOS) ----
+TPL=/usr/share/live/build/bootloaders
+for bl in isolinux grub-pc; do
+  [ -d "$TPL/$bl" ] || continue
+  rm -rf "config/bootloaders/$bl"
+  mkdir -p config/bootloaders
+  cp -rL "$TPL/$bl" "config/bootloaders/$bl"
+  echo "Boot template $bl:"; ls config/bootloaders/$bl
+  find "config/bootloaders/$bl" -type f \( -name '*.cfg' -o -name '*.cfg.in' -o -name '*.in' \) ! -name '*.svg.in' \
+    -exec sed -i 's/Live system/Start RevivOS/g; s/Debian GNU\/Linux/RevivOS/g' {} +
+  if [ -f "config/bootloaders/$bl/splash.svg.in" ]; then
+    sed -e "s/@REVIVOS_VERSION@/$VERSION/" -e "s/@REVIVOS_ARCH@/$ARCH/" branding/splash.svg > "config/bootloaders/$bl/splash.svg.in"
+  fi
+done
+
 lb build 2>&1 | tee "build-${ARCH}.log"
 
 ISO=$(ls -1 revivos-*"${ARCH}"*.iso 2>/dev/null | head -n1 || true)

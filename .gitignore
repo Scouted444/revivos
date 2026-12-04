@@ -13,3 +13,4 @@ config/chroot
 config/common
 config/source
 config/build
+config/bootloaders/
