@@ -125,7 +125,7 @@ def preview(wall, kind):
     return p
 
 revivos_wall = Image.open(f"{BG}/01-aurora.jpg")
-preview(revivos_wall, "revivos").save(f"{ST}/revivos/preview.png")
-preview(seven_wall, "seven").save(f"{ST}/seven/preview.png")
-preview(classic_wall, "classic").save(f"{ST}/classic/preview.png")
+for k, w in (("revivos", revivos_wall), ("seven", seven_wall), ("classic", classic_wall)):
+    if not os.path.exists(f"{ST}/{k}/preview.png"):  # real screenshots from the boot test win
+        preview(w, k).save(f"{ST}/{k}/preview.png")
 print("ok")

@@ -362,7 +362,7 @@ def write_style(key, conf, tint2rc, menu, extras=None, wall=None, wall_name=None
     for fn, txt in (("jgmenurc", rc), ("prepend.csv", pre), ("append.csv", app)):
         with open(f"{d}/{fn}", "w") as f:
             f.write(txt)
-    if wall is not None and preview_draw:
+    if wall is not None and preview_draw and not os.path.exists(f"{d}/preview.png"):  # real screenshots win
         p = wall.resize((320, 180), Image.LANCZOS).convert("RGB")
         preview_draw(ImageDraw.Draw(p), p)
         p.save(f"{d}/preview.png")

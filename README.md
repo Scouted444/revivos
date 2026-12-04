@@ -58,7 +58,7 @@ Not sure? Try the amd64 one first. If it says the CPU isn't supported, use i386.
 
 ## Desktop styles
 
-Nine looks, switchable in one click:
+Nine looks, switchable in one click (screenshots from the automatic boot test):
 
 | | | |
 |---|---|---|
