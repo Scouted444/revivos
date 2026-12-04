@@ -34,7 +34,7 @@ Not sure? Try the amd64 one first. If it says the CPU isn't supported, use i386.
 
 ## Getting it running
 
-1. Download an ISO from **[Releases](../../releases)** (or the latest build under **Actions → a green run → Artifacts**).
+1. Download an ISO from **[Releases](../../releases/latest)**: `revivos-amd64.iso` or `revivos-i386.iso`.
 2. Write it to a USB stick (2 GB+) with [balenaEtcher](https://etcher.balena.io/), or [Rufus](https://rufus.ie/) in **DD image** mode.
 3. Plug it into the old computer and pick the USB stick from the boot menu
    (usually **F12**, **F9**, **F10** or **Esc** right after power-on).
@@ -58,7 +58,7 @@ Not sure? Try the amd64 one first. If it says the CPU isn't supported, use i386.
 ## Building it yourself
 
 Every push to `main` builds both ISOs on GitHub Actions (about 30–45 min).
-Pushing a tag like `v2026.12` builds them **and** publishes a GitHub Release.
+When both ISOs pass the automatic boot test, they are published to the **latest** release.
 
 To build locally on a Debian 12 machine:
 
