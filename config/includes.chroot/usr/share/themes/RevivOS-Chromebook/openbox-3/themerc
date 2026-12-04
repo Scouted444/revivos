@@ -1,0 +1,70 @@
+# RevivOS Chromebook Openbox theme (generated)
+border.width: 1
+padding.width: 10
+padding.height: 8
+window.handle.width: 0
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.active.border.color: #c4c7c5
+window.inactive.border.color: #c4c7c5
+window.active.client.color: #ffffff
+window.inactive.client.color: #ffffff
+window.active.title.bg: Flat Solid
+window.active.title.bg.color: #dee1e6
+window.inactive.title.bg: Flat Solid
+window.inactive.title.bg.color: #f1f3f4
+window.active.label.bg: ParentRelative
+window.inactive.label.bg: ParentRelative
+window.active.label.text.color: #3c4043
+window.inactive.label.text.color: #80868b
+window.label.text.justify: left
+window.active.button.unpressed.bg: ParentRelative
+window.active.button.unpressed.image.color: #3c4043
+window.active.button.hover.bg: Flat Solid
+window.active.button.hover.bg.color: #d0d3d7
+window.active.button.hover.image.color: #202124
+window.active.button.pressed.bg: Flat Solid
+window.active.button.pressed.bg.color: #d0d3d7
+window.active.button.pressed.image.color: #202124
+window.active.button.disabled.bg: ParentRelative
+window.active.button.disabled.image.color: #3c4043
+window.active.button.toggled.bg: ParentRelative
+window.active.button.toggled.image.color: #3c4043
+window.inactive.button.unpressed.bg: ParentRelative
+window.inactive.button.unpressed.image.color: #80868b
+window.inactive.button.hover.bg: Flat Solid
+window.inactive.button.hover.bg.color: #d0d3d7
+window.inactive.button.hover.image.color: #202124
+window.inactive.button.pressed.bg: Flat Solid
+window.inactive.button.pressed.bg.color: #d0d3d7
+window.inactive.button.pressed.image.color: #202124
+window.inactive.button.disabled.bg: ParentRelative
+window.inactive.button.disabled.image.color: #80868b
+window.inactive.button.toggled.bg: ParentRelative
+window.inactive.button.toggled.image.color: #3c4043
+menu.border.width: 1
+menu.border.color: #c4c7c5
+menu.title.bg: Flat Solid
+menu.title.bg.color: #ffffff
+menu.title.text.color: #202124
+menu.title.text.justify: left
+menu.items.bg: Flat Solid
+menu.items.bg.color: #ffffff
+menu.items.text.color: #202124
+menu.items.disabled.text.color: #888888
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: #e8f0fe
+menu.items.active.text.color: #1967d2
+menu.separator.color: #888888
+menu.separator.width: 1
+menu.separator.padding.width: 6
+menu.separator.padding.height: 3
+osd.border.width: 1
+osd.border.color: #c4c7c5
+osd.bg: Flat Solid
+osd.bg.color: #ffffff
+osd.label.text.color: #202124
+osd.hilight.bg: Flat Solid
+osd.hilight.bg.color: #e8f0fe
+osd.unhilight.bg: Flat Solid
+osd.unhilight.bg.color: #c4c7c5

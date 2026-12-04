@@ -73,7 +73,7 @@ jobs:
     name: Boot test (${{ matrix.arch }}, 1 GB RAM)
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -122,10 +122,11 @@ jobs:
           mon "sendkey esc"; sleep 1; mon "sendkey meta_l"; sleep 4; shot 5-start-menu
           mon "sendkey esc"; sleep 1
           # Try each desktop style from a terminal
-          for st in seven classic; do
+          for st in seven classic xp ten mac unity gnome2 chromebook; do
             mon "sendkey ctrl-alt-t"; sleep 6
             typestr "revive-style $st"; mon "sendkey ret"; sleep 10; shot "6-style-$st"
             mon "sendkey meta_l"; sleep 4; shot "7-style-$st-menu"; mon "sendkey esc"; sleep 1
+            mon "sendkey alt-f4"; sleep 2
           done
           echo "----- serial log (filtered) -----"
           grep -aiE "lightdm|autologin|live-config|openbox|revivo|failed|error" serial.log | tail -n 120 || true

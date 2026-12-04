@@ -172,7 +172,35 @@ if fetch c95 https://github.com/grassmunk/Chicago95/archive/refs/heads/master.ta
 else
   echo "[revivos] WARN: could not download Chicago95 (Classic style will fall back to Arc)"
 fi
+
+# More styles: XP, Ten, Mac, GNOME 2 GTK themes (GPL-3.0, B00merang Project / jpfleury)
+# Installs either the repo root (if it is a theme) or every theme folder inside it,
+# with spaces in folder names turned into dashes ("Windows XP Luna" -> "Windows-XP-Luna").
+install_theme_repo() {  # $1 short name, $2 url, $3 theme name for a root-level theme
+  fetch "$1" "$2" || { echo "[revivos] WARN: could not download $2"; return 0; }
+  if [ -d "$TMP/$1/gtk-3.0" ] || [ -d "$TMP/$1/gtk-2.0" ]; then
+    rm -rf "/usr/share/themes/$3"; cp -r "$TMP/$1" "/usr/share/themes/$3"
+    echo "[revivos] installed theme $3"
+  else
+    for d in "$TMP/$1"/*/; do
+      if [ -d "$d/gtk-3.0" ] || [ -d "$d/gtk-2.0" ]; then
+        n=$(basename "$d" | tr ' ' '-'); rm -rf "/usr/share/themes/$n"; cp -r "$d" "/usr/share/themes/$n"
+        echo "[revivos] installed theme $n"
+      fi
+    done
+  fi
+}
+install_theme_repo xp https://github.com/B00merang-Project/Windows-XP/archive/HEAD.tar.gz Windows-XP
+install_theme_repo w10 https://github.com/B00merang-Project/Windows-10/archive/HEAD.tar.gz Windows-10
+install_theme_repo mac https://github.com/B00merang-Project/macOS/archive/HEAD.tar.gz macOS
+install_theme_repo clp https://github.com/jpfleury/clearlooks-phenix/archive/HEAD.tar.gz Clearlooks-Phenix
 rm -rf "$TMP"
+# Ubuntu (Yaru) and Tango icon themes from Debian, if available
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends yaru-theme-gtk yaru-theme-icon \
+  || echo "[revivos] WARN: Yaru not available"
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tango-icon-theme \
+  || echo "[revivos] WARN: Tango icons not available"
+ls /usr/share/themes | tr '\n' ' '; echo
 
 # ---------- Misc ----------
 # Make sure our scripts are executable

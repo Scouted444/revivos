@@ -19,6 +19,7 @@ xdg-user-dirs-update &
 # Desktop (wallpaper + icons) and panel
 pcmanfm --desktop --profile default &
 tint2 &
+for f in "$HOME"/.config/tint2/extra-*.tint2rc; do [ -f "$f" ] && tint2 -c "$f" & done
 
 # Optional compositor (shadows/transparency) - off by default for speed
 if [ "${COMPOSITOR:-off}" = "on" ]; then picom --config "$HOME/.config/picom/picom.conf" -b; fi

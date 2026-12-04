@@ -57,6 +57,24 @@ PALETTES = {
     "classic": dict(bg="#c0c0c0", fg="#000000", side="#c0c0c0", card="#d4d0c8", title="#000080",
                     sub="#404040", accent="#000080", accent_fg="#ffffff", btn="#c0c0c0", btn_fg="#000000",
                     btn_hover="#d0d0d0", radius=0, sel_fg="#ffffff"),
+    "xp": dict(bg="#ece9d8", fg="#000000", side="#d6dff7", card="#ffffff", title="#0a3fa6",
+               sub="#4d4d4d", accent="#2f9a2f", accent_fg="#ffffff", btn="#f4f3ee", btn_fg="#000000",
+               btn_hover="#e3eefc", radius=3, sel_fg="#000000"),
+    "ten": dict(bg="#ffffff", fg="#1b1b1b", side="#f2f2f2", card="#f7f7f7", title="#1b1b1b",
+                sub="#5d5d5d", accent="#0078d7", accent_fg="#ffffff", btn="#e6e6e6", btn_fg="#1b1b1b",
+                btn_hover="#d6d6d6", radius=0, sel_fg="#000000"),
+    "mac": dict(bg="#f5f5f7", fg="#1d1d1f", side="#e8e8ed", card="#ffffff", title="#1d1d1f",
+                sub="#6e6e73", accent="#007aff", accent_fg="#ffffff", btn="#ffffff", btn_fg="#1d1d1f",
+                btn_hover="#ececf0", radius=10, sel_fg="#000000"),
+    "unity": dict(bg="#f2f1f0", fg="#3c3c3c", side="#3c3b37", card="#ffffff", title="#3c3c3c",
+                  sub="#77756f", accent="#e95420", accent_fg="#ffffff", btn="#ffffff", btn_fg="#3c3c3c",
+                  btn_hover="#f6e0d6", radius=4, sel_fg="#ffffff", side_fg="#dfdbd2"),
+    "gnome2": dict(bg="#edeceb", fg="#000000", side="#dcdad5", card="#f7f7f6", title="#204a87",
+                   sub="#555753", accent="#3465a4", accent_fg="#ffffff", btn="#e8e8e7", btn_fg="#000000",
+                   btn_hover="#dbe6f3", radius=3, sel_fg="#000000"),
+    "chromebook": dict(bg="#ffffff", fg="#202124", side="#f1f3f4", card="#f8f9fa", title="#202124",
+                       sub="#5f6368", accent="#1a73e8", accent_fg="#ffffff", btn="#ffffff", btn_fg="#1a73e8",
+                       btn_hover="#e8f0fe", radius=16, sel_fg="#000000"),
 }
 P = PALETTES.get(STYLE, PALETTES["revivos"])
 ACCENT = P["accent"]
@@ -65,12 +83,18 @@ STYLE_INFO = [
     ("revivos", "RevivOS", "Modern dark look with a mint accent"),
     ("seven", "Seven", "Glass taskbar, round start button, blue windows - feels like Windows 7"),
     ("classic", "Classic", "Grey bevels and a teal desktop - feels like Windows 95/2000"),
+    ("xp", "XP", "Blue taskbar, green start button, rolling hills - feels like Windows XP"),
+    ("ten", "Ten", "Flat dark taskbar and clean white windows - feels like Windows 10"),
+    ("mac", "Mac", "Menu bar on top and an app dock at the bottom - feels like macOS"),
+    ("unity", "Unity", "Launcher on the left, orange and aubergine - feels like Ubuntu"),
+    ("gnome2", "GNOME 2", "Applications/Places panel on top, taskbar below - classic Linux"),
+    ("chromebook", "Chromebook", "Rounded shelf, launcher circle and status pill - feels like ChromeOS"),
 ]
 
 CSS = f"""
 window, .rc-bg {{ background-color: {P['bg']}; color: {P['fg']}; }}
 .rc-sidebar {{ background-color: {P['side']}; }}
-.rc-sidebar row {{ padding: 10px 14px; color: {P['fg']}; }}
+.rc-sidebar row {{ padding: 10px 14px; color: {P.get('side_fg', P['fg'])}; }}
 .rc-sidebar row:selected {{ background-color: alpha({P['accent']}, 0.22); color: {P['fg']};
                             border-left: 3px solid {P['accent']}; }}
 .rc-title {{ font-size: 22px; font-weight: bold; color: {P['title']}; }}
@@ -188,6 +212,15 @@ def save_setting(key, value):
             f.write(f"{k}={v}\n")
 
 
+def restart_panels():
+    """Restart the main panel plus any extra panels/docks the style uses."""
+    import glob
+    subprocess.run(["pkill", "-x", "tint2"])
+    spawn(["tint2"])
+    for f in glob.glob(os.path.join(HOME, ".config/tint2/extra-*.tint2rc")):
+        spawn(["tint2", "-c", f])
+
+
 def human(n):
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if n < 1024:
@@ -282,7 +315,13 @@ def page(title, subtitle):
 def style_chooser(win):
     """Three big preview buttons that switch the whole desktop look."""
     from gi.repository import GdkPixbuf
-    row = Gtk.Box(spacing=12, homogeneous=True)
+    row = Gtk.FlowBox()
+    row.set_max_children_per_line(3)
+    row.set_min_children_per_line(2)
+    row.set_column_spacing(10)
+    row.set_row_spacing(10)
+    row.set_homogeneous(True)
+    row.set_selection_mode(Gtk.SelectionMode.NONE)
     for key, name, desc in STYLE_INFO:
         b = Gtk.Button()
         b.get_style_context().add_class("rc-style")
@@ -290,7 +329,7 @@ def style_chooser(win):
             b.get_style_context().add_class("rc-style-on")
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         try:
-            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f"/usr/share/revivos/styles/{key}/preview.png", 200, 112, True)
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f"/usr/share/revivos/styles/{key}/preview.png", 176, 99, True)
             v.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
         except Exception:
             pass
@@ -298,7 +337,7 @@ def style_chooser(win):
         v.pack_start(label(desc, "rc-sub", xalign=0.5, wrap=True), False, False, 0)
         b.add(v)
         b.connect("clicked", lambda _b, k=key: win.apply_style(k))
-        row.pack_start(b, True, True, 0)
+        row.add(b)
     return row
 
 
@@ -623,8 +662,7 @@ class LookPage:
         st.set_property("gtk-theme-name", gtk_theme)
         st.set_property("gtk-icon-theme-name", icons)
         # restart desktop + panel so they pick the theme up
-        subprocess.run(["pkill", "-x", "tint2"])
-        spawn(["tint2"])
+        restart_panels()
         spawn(["pcmanfm", "--desktop-off"])
         GLib.timeout_add(600, lambda: spawn(["pcmanfm", "--desktop", "--profile", "default"]) or False)
 
@@ -656,9 +694,8 @@ class LookPage:
                 f.write(j)
         except OSError:
             return
-        subprocess.run(["pkill", "-x", "tint2"])
         subprocess.run(["pkill", "-x", "jgmenu"])
-        spawn(["tint2"])
+        restart_panels()
 
 
 class AppsPage:

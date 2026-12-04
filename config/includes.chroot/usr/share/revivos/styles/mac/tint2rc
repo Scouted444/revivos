@@ -1,0 +1,97 @@
+rounded = 0
+border_width = 0
+border_sides = TBLR
+background_color = #f5f5f7 82
+border_color = #000000 0
+background_color_hover = #f5f5f7 82
+border_color_hover = #000000 0
+background_color_pressed = #f5f5f7 82
+border_color_pressed = #000000 0
+
+rounded = 4
+border_width = 0
+border_sides = TBLR
+background_color = #000000 0
+border_color = #000000 0
+background_color_hover = #000000 12
+border_color_hover = #000000 0
+background_color_pressed = #000000 18
+border_color_pressed = #000000 0
+
+rounded = 6
+border_width = 1
+border_sides = TBLR
+background_color = #ffffff 96
+border_color = #c8c8c8 100
+background_color_hover = #ffffff 96
+border_color_hover = #c8c8c8 100
+background_color_pressed = #ffffff 96
+border_color_pressed = #c8c8c8 100
+
+panel_items = PPFSC
+panel_size = 100% 26
+panel_margin = 0 0
+panel_padding = 6 0 4
+panel_background_id = 1
+wm_menu = 1
+panel_dock = 0
+panel_position = top center horizontal
+panel_layer = top
+panel_monitor = all
+panel_shrink = 0
+autohide = 0
+strut_policy = follow_size
+panel_window_name = tint2
+disable_transparency = 0
+mouse_effects = 1
+font_shadow = 0
+mouse_hover_icon_asb = 100 0 12
+mouse_pressed_icon_asb = 100 0 0
+
+button = new
+button_icon = /usr/share/revivos/styles/mac/logo.png
+button_text = 
+button_font = DejaVu Sans Bold 9
+button_font_color = #ffffff 100
+button_padding = 8 0
+button_background_id = 2
+button_centered = 1
+button_max_icon_size = 16
+button_tooltip = Apps
+button_lclick_command = jgmenu_run
+button_rclick_command = revive-center
+
+button = new
+button_text = Files
+button_font = DejaVu Sans Bold 9
+button_font_color = #1d1d1f 100
+button_padding = 8 0
+button_background_id = 2
+button_centered = 1
+button_max_icon_size = 0
+button_tooltip = Open Files
+button_lclick_command = pcmanfm
+button_rclick_command = pcmanfm
+
+systray_padding = 6 0 4
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 16
+systray_icon_asb = 100 0 0
+systray_monitor = 1
+
+time1_format = %a %b %-d  %-I:%M %p
+time1_font = DejaVu Sans 9
+clock_font_color = #1d1d1f 100
+clock_padding = 8 0
+clock_background_id = 2
+clock_tooltip = %A, %B %d, %Y
+clock_lclick_command = galculator
+clock_rclick_command = revive-center
+
+tooltip_show_timeout = 0.5
+tooltip_hide_timeout = 0.1
+tooltip_padding = 6 4
+tooltip_background_id = 3
+tooltip_font_color = #1d1d1f 100
+tooltip_font = DejaVu Sans 9

@@ -1,0 +1,115 @@
+gradient = vertical
+start_color = #efefef 100
+end_color = #d6d6d6 100
+
+rounded = 0
+border_width = 1
+border_sides = B
+background_color = #e8e8e8 100
+border_color = #a0a0a0 100
+background_color_hover = #e8e8e8 100
+border_color_hover = #a0a0a0 100
+background_color_pressed = #e8e8e8 100
+border_color_pressed = #a0a0a0 100
+gradient_id = 1
+gradient_id_hover = 1
+gradient_id_pressed = 1
+
+rounded = 2
+border_width = 0
+border_sides = TBLR
+background_color = #000000 0
+border_color = #000000 0
+background_color_hover = #ffffff 70
+border_color_hover = #000000 0
+background_color_pressed = #ffffff 70
+border_color_pressed = #000000 0
+
+rounded = 0
+border_width = 1
+border_sides = TBLR
+background_color = #ffffe1 100
+border_color = #000000 100
+background_color_hover = #ffffe1 100
+border_color_hover = #000000 100
+background_color_pressed = #ffffe1 100
+border_color_pressed = #000000 100
+
+panel_items = PPLFSC
+panel_size = 100% 26
+panel_margin = 0 0
+panel_padding = 2 0 4
+panel_background_id = 1
+wm_menu = 1
+panel_dock = 0
+panel_position = top center horizontal
+panel_layer = top
+panel_monitor = all
+panel_shrink = 0
+autohide = 0
+strut_policy = follow_size
+panel_window_name = tint2
+disable_transparency = 1
+mouse_effects = 1
+font_shadow = 0
+mouse_hover_icon_asb = 100 0 12
+mouse_pressed_icon_asb = 100 0 0
+
+button = new
+button_icon = /usr/share/revivos/styles/gnome2/foot.png
+button_text = Applications
+button_font = DejaVu Sans 9
+button_font_color = #000000 100
+button_padding = 6 0
+button_background_id = 2
+button_centered = 1
+button_max_icon_size = 16
+button_tooltip = Applications
+button_lclick_command = jgmenu_run
+button_rclick_command = revive-center
+
+button = new
+button_text = Places
+button_font = DejaVu Sans 9
+button_font_color = #000000 100
+button_padding = 6 0
+button_background_id = 2
+button_centered = 1
+button_max_icon_size = 0
+button_tooltip = Browse folders
+button_lclick_command = pcmanfm
+button_rclick_command = pcmanfm
+
+launcher_padding = 8 0 4
+launcher_background_id = 0
+launcher_icon_background_id = 2
+launcher_icon_size = 20
+launcher_icon_asb = 100 0 0
+launcher_icon_theme_override = 0
+startup_notifications = 1
+launcher_tooltip = 1
+launcher_item_app = /usr/share/applications/firefox-esr.desktop
+launcher_item_app = /usr/share/applications/lxterminal.desktop
+
+systray_padding = 6 0 4
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 16
+systray_icon_asb = 100 0 0
+systray_monitor = 1
+
+time1_format = %a %b %-d, %-I:%M %p
+time1_font = DejaVu Sans 9
+clock_font_color = #000000 100
+clock_padding = 8 0
+clock_background_id = 2
+clock_tooltip = %A, %B %d, %Y
+clock_lclick_command = galculator
+clock_rclick_command = revive-center
+
+tooltip_show_timeout = 0.5
+tooltip_hide_timeout = 0.1
+tooltip_padding = 6 4
+tooltip_background_id = 3
+tooltip_font_color = #000000 100
+tooltip_font = DejaVu Sans 9

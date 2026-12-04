@@ -19,7 +19,7 @@ as a **Pentium 4 / Pentium M**.
 | **Base** | Debian 12 "bookworm": stable, with security updates until 2028 |
 | **Desktop** | Openbox + tint2 panel + jgmenu start menu, custom RevivOS theme. No heavy desktop environment |
 | **Apps** | Firefox, file manager, text editor, AbiWord, Gnumeric, PDF viewer, image viewer, mpv, calculator, screenshots, Synaptic, GParted |
-| **Desktop styles** | Switch the whole look in one click: **RevivOS** (modern dark), **Seven** (Windows 7-like glass taskbar and start orb) or **Classic** (Windows 95/2000-like grey bevels). Also pickable from the boot menu |
+| **Desktop styles** | 9 one-click looks: RevivOS, Seven (Win 7), Classic (Win 95), XP, Ten (Win 10), Mac, Unity (Ubuntu), GNOME 2 and Chromebook |
 | **Revive Center** | Welcome screen, PC info (incl. battery health), Speed Boost tweaks, themes and wallpapers, and a one-click **App Shelf** |
 | **Made for old hardware** | zram compressed swap, earlyoom (stops freezes), compositor off by default, trimmed services, lots of Wi-Fi/GPU firmware included |
 | **Installer** | Calamares graphical installer that works **without internet** |
@@ -58,16 +58,23 @@ Not sure? Try the amd64 one first. If it says the CPU isn't supported, use i386.
 
 ## Desktop styles
 
-| RevivOS | Seven | Classic |
+Nine looks, switchable in one click:
+
+| | | |
 |---|---|---|
-| ![](config/includes.chroot/usr/share/revivos/styles/revivos/preview.png) | ![](config/includes.chroot/usr/share/revivos/styles/seven/preview.png) | ![](config/includes.chroot/usr/share/revivos/styles/classic/preview.png) |
+| **RevivOS** - modern dark<br>![](config/includes.chroot/usr/share/revivos/styles/revivos/preview.png) | **Seven** - Windows 7-like<br>![](config/includes.chroot/usr/share/revivos/styles/seven/preview.png) | **Classic** - Windows 95/2000-like<br>![](config/includes.chroot/usr/share/revivos/styles/classic/preview.png) |
+| **XP** - Windows XP-like<br>![](config/includes.chroot/usr/share/revivos/styles/xp/preview.png) | **Ten** - Windows 10-like<br>![](config/includes.chroot/usr/share/revivos/styles/ten/preview.png) | **Mac** - menu bar + dock<br>![](config/includes.chroot/usr/share/revivos/styles/mac/preview.png) |
+| **Unity** - Ubuntu-like<br>![](config/includes.chroot/usr/share/revivos/styles/unity/preview.png) | **GNOME 2** - classic Linux<br>![](config/includes.chroot/usr/share/revivos/styles/gnome2/preview.png) | **Chromebook** - ChromeOS-like<br>![](config/includes.chroot/usr/share/revivos/styles/chromebook/preview.png) |
 
-Change it in **Revive Center → Look & Feel**, from a terminal with `revive-style seven` / `classic` / `revivos`,
-or pick *Start RevivOS - Seven look* / *Classic look* in the boot menu.
+Change it in **Revive Center → Look & Feel**, or from a terminal: `revive-style --list`, then e.g. `revive-style xp`.
+*Seven* and *Classic* can also be picked straight from the boot menu.
 
-The Seven and Classic styles use the open-source [Windows-7 GTK theme](https://github.com/B00merang-Project/Windows-7)
-by the B00merang Project and [Chicago95](https://github.com/grassmunk/Chicago95) by grassmunk (both GPL-3.0),
-plus RevivOS's own panel, menu, window and wallpaper designs. RevivOS is not affiliated with Microsoft.
+GTK themes used (all open source, fetched at build time): [Windows-7](https://github.com/B00merang-Project/Windows-7),
+[Windows-XP](https://github.com/B00merang-Project/Windows-XP), [Windows-10](https://github.com/B00merang-Project/Windows-10)
+and [macOS](https://github.com/B00merang-Project/macOS) by the B00merang Project, [Chicago95](https://github.com/grassmunk/Chicago95),
+[Clearlooks-Phenix](https://github.com/jpfleury/clearlooks-phenix), plus Debian's Yaru and Tango.
+Panels, menus, window borders, wallpapers and logos are RevivOS's own designs.
+RevivOS is not affiliated with Microsoft, Apple, Google or Canonical.
 
 ## Building it yourself
 

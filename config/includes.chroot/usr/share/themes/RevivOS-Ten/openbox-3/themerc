@@ -1,0 +1,70 @@
+# RevivOS Ten Openbox theme (generated)
+border.width: 1
+padding.width: 10
+padding.height: 7
+window.handle.width: 0
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.active.border.color: #5a7fa8
+window.inactive.border.color: #5a7fa8
+window.active.client.color: #ffffff
+window.inactive.client.color: #ffffff
+window.active.title.bg: Flat Solid
+window.active.title.bg.color: #ffffff
+window.inactive.title.bg: Flat Solid
+window.inactive.title.bg.color: #ffffff
+window.active.label.bg: ParentRelative
+window.inactive.label.bg: ParentRelative
+window.active.label.text.color: #000000
+window.inactive.label.text.color: #999999
+window.label.text.justify: left
+window.active.button.unpressed.bg: ParentRelative
+window.active.button.unpressed.image.color: #000000
+window.active.button.hover.bg: Flat Solid
+window.active.button.hover.bg.color: #e81123
+window.active.button.hover.image.color: #ffffff
+window.active.button.pressed.bg: Flat Solid
+window.active.button.pressed.bg.color: #e81123
+window.active.button.pressed.image.color: #ffffff
+window.active.button.disabled.bg: ParentRelative
+window.active.button.disabled.image.color: #000000
+window.active.button.toggled.bg: ParentRelative
+window.active.button.toggled.image.color: #000000
+window.inactive.button.unpressed.bg: ParentRelative
+window.inactive.button.unpressed.image.color: #999999
+window.inactive.button.hover.bg: Flat Solid
+window.inactive.button.hover.bg.color: #e81123
+window.inactive.button.hover.image.color: #ffffff
+window.inactive.button.pressed.bg: Flat Solid
+window.inactive.button.pressed.bg.color: #e81123
+window.inactive.button.pressed.image.color: #ffffff
+window.inactive.button.disabled.bg: ParentRelative
+window.inactive.button.disabled.image.color: #999999
+window.inactive.button.toggled.bg: ParentRelative
+window.inactive.button.toggled.image.color: #000000
+menu.border.width: 1
+menu.border.color: #5a7fa8
+menu.title.bg: Flat Solid
+menu.title.bg.color: #f2f2f2
+menu.title.text.color: #000000
+menu.title.text.justify: left
+menu.items.bg: Flat Solid
+menu.items.bg.color: #f2f2f2
+menu.items.text.color: #000000
+menu.items.disabled.text.color: #888888
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: #cce4f7
+menu.items.active.text.color: #000000
+menu.separator.color: #888888
+menu.separator.width: 1
+menu.separator.padding.width: 6
+menu.separator.padding.height: 3
+osd.border.width: 1
+osd.border.color: #5a7fa8
+osd.bg: Flat Solid
+osd.bg.color: #f2f2f2
+osd.label.text.color: #000000
+osd.hilight.bg: Flat Solid
+osd.hilight.bg.color: #cce4f7
+osd.unhilight.bg: Flat Solid
+osd.unhilight.bg.color: #5a7fa8

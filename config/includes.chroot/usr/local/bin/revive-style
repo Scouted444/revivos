@@ -3,6 +3,7 @@
 #   revive-style seven     Windows 7-like: glass taskbar, start orb, blue windows
 #   revive-style classic   Windows 95/2000-like: grey bevels, teal desktop
 #   revive-style revivos   the default dark RevivOS look
+#   also: xp, ten, mac, unity, gnome2, chromebook  (see --list)
 #   revive-style --list    show styles   |   revive-style --current
 STYLES=/usr/share/revivos/styles
 CFG="$HOME/.config"
@@ -11,7 +12,7 @@ SETTINGS="$CFG/revivos/settings"
 current() { grep -s '^STYLE=' "$SETTINGS" | cut -d= -f2 | tail -n1; }
 
 case "$1" in
-  ""|-h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  ""|-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   --list) for d in "$STYLES"/*/; do basename "$d"; done; exit 0 ;;
   --current) c=$(current); echo "${c:-revivos}"; exit 0 ;;
 esac
@@ -34,6 +35,8 @@ mkdir -p "$CFG/tint2" "$CFG/jgmenu" "$CFG/gtk-3.0" "$CFG/revivos" "$CFG/pcmanfm/
 # Panel + start menu
 cp "$D/tint2rc" "$CFG/tint2/tint2rc"
 cp "$D/jgmenurc" "$CFG/jgmenu/jgmenurc"
+rm -f "$CFG"/tint2/extra-*.tint2rc
+for f in "$D"/extra-*.tint2rc; do [ -f "$f" ] && cp "$f" "$CFG/tint2/"; done
 for f in prepend.csv append.csv; do
   if [ -f "$D/$f" ]; then cp "$D/$f" "$CFG/jgmenu/$f"; else rm -f "$CFG/jgmenu/$f"; fi
 done
@@ -75,6 +78,7 @@ printf '[Icon Theme]\nInherits=%s\n' "$CURSOR_THEME" > "$HOME/.icons/default/ind
 RC="$CFG/openbox/rc.xml"
 if [ -f "$RC" ]; then
   sed -i "/<theme>/,/<\/theme>/ s|^\(\s*\)<name>[^<]*</name>|\1<name>$OB_THEME</name>|" "$RC"
+  sed -i "s|<titleLayout>[^<]*</titleLayout>|<titleLayout>${OB_LAYOUT:-NLIMC}</titleLayout>|" "$RC"
   sed -i "s|<font place=\"\([A-Za-z]*\)\"><name>[^<]*</name><size>[0-9]*</size>|<font place=\"\1\"><name>$OB_FONT</name><size>$OB_FONT_SIZE</size>|g" "$RC"
 fi
 
@@ -105,7 +109,9 @@ if [ "$LIVE" = 1 ]; then
   openbox --reconfigure 2>/dev/null
   if pgrep -u "$USER" -x xsettingsd >/dev/null; then pkill -HUP -u "$USER" -x xsettingsd; else (xsettingsd >/dev/null 2>&1 &); fi
   pkill -u "$USER" -x jgmenu
-  pkill -u "$USER" -x tint2; (tint2 >/dev/null 2>&1 &)
+  pkill -u "$USER" -x tint2; sleep 0.3
+  (tint2 >/dev/null 2>&1 &)
+  for f in "$CFG"/tint2/extra-*.tint2rc; do [ -f "$f" ] && (tint2 -c "$f" >/dev/null 2>&1 &); done
   (pcmanfm --desktop --profile default >/dev/null 2>&1 &)
 fi
 echo "Desktop style is now: $NAME"
