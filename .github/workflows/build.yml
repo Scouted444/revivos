@@ -129,6 +129,12 @@ jobs:
             echo "=====BEGIN $f"; base64 -w0 "/tmp/${f%.png}.jpg"; echo; echo "=====END $f"
           done
           echo quit | socat - unix-connect:/tmp/mon.sock || true
+          # Pass only if the live user was logged into the desktop automatically
+          if grep -aqE "lightdm-autologin:session\): session opened for user revivo" serial.log; then
+            echo "PASS: desktop session started"
+          else
+            echo "FAIL: no automatic desktop login seen"; exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
