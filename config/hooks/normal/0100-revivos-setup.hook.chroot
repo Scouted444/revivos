@@ -126,11 +126,23 @@ mkdir -p /opt/revivos/debs
   ls -la
 )
 
-BLC="$(dpkg -L calamares-settings-debian 2>/dev/null | grep '/bootloader-config$' | head -n1 || true)"
-[ -z "$BLC" ] && BLC=/usr/sbin/bootloader-config
-mkdir -p "$(dirname "$BLC")"
-cp /usr/share/revivos/bootloader-config "$BLC"
-chmod 755 "$BLC"
+# Debian ships a Calamares "process" module whose module.desc points at a script.
+MD=/usr/lib/calamares/modules/bootloader-config/module.desc
+[ -f "$MD" ] && { echo "[revivos] $MD:"; cat "$MD"; }
+BLC=""
+if [ -f "$MD" ]; then
+  BLC="$(grep -E '^[[:space:]]*command:' "$MD" | head -n1 | sed -E 's/.*command:[[:space:]]*"?([^" ]+)"?.*/\1/')"
+fi
+for c in "$BLC" /usr/sbin/bootloader-config /usr/bin/bootloader-config; do
+  if [ -n "$c" ] && [ -f "$c" ]; then BLC="$c"; break; fi
+done
+if [ -n "$BLC" ] && [ -f "$BLC" ]; then
+  cp /usr/share/revivos/bootloader-config "$BLC"
+  chmod 755 "$BLC"
+else
+  echo "[revivos] WARN: Debian bootloader-config script not found; leaving Calamares default"
+  BLC="(not found)"
+fi
 echo "[revivos] bootloader-config installed at $BLC"
 
 # ---------- Misc ----------
