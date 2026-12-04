@@ -21,7 +21,6 @@ CONF_DIR = os.path.join(HOME, ".config", "revivos")
 SETTINGS = os.path.join(CONF_DIR, "settings")
 WELCOMED = os.path.join(CONF_DIR, "welcomed")
 IS_LIVE = os.path.isdir("/run/live/medium")
-ACCENT = "#4fd1a5"
 
 
 def read_version():
@@ -34,31 +33,70 @@ def read_version():
 
 VERSION = read_version()
 
+def current_style():
+    try:
+        with open(SETTINGS) as f:
+            for line in f:
+                if line.startswith("STYLE="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "revivos"
+
+
+STYLE = current_style()
+
+# Colours for Revive Center itself, so it matches the chosen desktop style
+PALETTES = {
+    "revivos": dict(bg="#161925", fg="#dfe3ee", side="#10131c", card="#1e2233", title="#ffffff",
+                    sub="#9aa3b8", accent="#4fd1a5", accent_fg="#10131c", btn="#2a2f45", btn_fg="#ffffff",
+                    btn_hover="#353b56", radius=8, sel_fg="#ffffff"),
+    "seven": dict(bg="#ffffff", fg="#1e1e1e", side="#e9f1fa", card="#f5f8fc", title="#1e3287",
+                  sub="#5a6472", accent="#2f74c8", accent_fg="#ffffff", btn="#eef2f7", btn_fg="#1e1e1e",
+                  btn_hover="#dcecfc", radius=4, sel_fg="#000000"),
+    "classic": dict(bg="#c0c0c0", fg="#000000", side="#c0c0c0", card="#d4d0c8", title="#000080",
+                    sub="#404040", accent="#000080", accent_fg="#ffffff", btn="#c0c0c0", btn_fg="#000000",
+                    btn_hover="#d0d0d0", radius=0, sel_fg="#ffffff"),
+}
+P = PALETTES.get(STYLE, PALETTES["revivos"])
+ACCENT = P["accent"]
+
+STYLE_INFO = [
+    ("revivos", "RevivOS", "Modern dark look with a mint accent"),
+    ("seven", "Seven", "Glass taskbar, round start button, blue windows - feels like Windows 7"),
+    ("classic", "Classic", "Grey bevels and a teal desktop - feels like Windows 95/2000"),
+]
+
 CSS = f"""
-window, .rc-bg {{ background-color: #161925; color: #dfe3ee; }}
-.rc-sidebar {{ background-color: #10131c; }}
-.rc-sidebar row {{ padding: 10px 14px; }}
-.rc-sidebar row:selected {{ background-color: alpha({ACCENT}, 0.18); color: #ffffff;
-                            border-left: 3px solid {ACCENT}; }}
-.rc-title {{ font-size: 22px; font-weight: bold; color: #ffffff; }}
-.rc-sub {{ color: #9aa3b8; }}
-.rc-card {{ background-color: #1e2233; border-radius: 8px; padding: 14px; }}
-.rc-card-title {{ font-weight: bold; color: #ffffff; }}
-.rc-big {{ font-size: 18px; font-weight: bold; color: {ACCENT}; }}
-.rc-accent {{ background-image: none; background-color: {ACCENT}; color: #10131c;
-              font-weight: bold; border: none; border-radius: 6px; padding: 8px 16px; }}
-.rc-accent:hover {{ background-color: #6fe3bb; }}
-.rc-btn {{ background-image: none; background-color: #2a2f45; color: #ffffff;
-           border: none; border-radius: 6px; padding: 6px 14px; }}
-.rc-btn:hover {{ background-color: #353b56; }}
+window, .rc-bg {{ background-color: {P['bg']}; color: {P['fg']}; }}
+.rc-sidebar {{ background-color: {P['side']}; }}
+.rc-sidebar row {{ padding: 10px 14px; color: {P['fg']}; }}
+.rc-sidebar row:selected {{ background-color: alpha({P['accent']}, 0.22); color: {P['fg']};
+                            border-left: 3px solid {P['accent']}; }}
+.rc-title {{ font-size: 22px; font-weight: bold; color: {P['title']}; }}
+.rc-sub {{ color: {P['sub']}; }}
+.rc-card {{ background-color: {P['card']}; border-radius: {P['radius']}px; padding: 14px;
+            border: 1px solid alpha({P['fg']}, 0.08); }}
+.rc-card-title {{ font-weight: bold; color: {P['title']}; }}
+.rc-big {{ font-size: 18px; font-weight: bold; color: {P['accent']}; }}
+.rc-accent {{ background-image: none; background-color: {P['accent']}; color: {P['accent_fg']};
+              font-weight: bold; border: none; border-radius: {P['radius']}px; padding: 8px 16px; }}
+.rc-accent:hover {{ background-color: shade({P['accent']}, 1.15); }}
+.rc-btn {{ background-image: none; background-color: {P['btn']}; color: {P['btn_fg']};
+           border: 1px solid alpha({P['fg']}, 0.15); border-radius: {P['radius']}px; padding: 6px 14px; }}
+.rc-btn:hover {{ background-color: {P['btn_hover']}; }}
+.rc-style {{ background-image: none; background-color: {P['btn']}; border: 2px solid transparent;
+             border-radius: {P['radius']}px; padding: 8px; }}
+.rc-style:hover {{ border-color: alpha({P['accent']}, 0.5); }}
+.rc-style-on {{ border-color: {P['accent']}; }}
 .rc-danger {{ background-image: none; background-color: #ff6b6b; color: #10131c;
               border: none; border-radius: 6px; padding: 8px 16px; font-weight: bold; }}
-.rc-power-btn {{ background-image: none; background-color: #1e2233; color: #ffffff;
-                 border: none; border-radius: 10px; padding: 16px; min-width: 96px; }}
-.rc-power-btn:hover {{ background-color: alpha({ACCENT}, 0.25); }}
-.rc-tag {{ background-color: #2a2f45; border-radius: 4px; padding: 2px 6px; font-size: 10px; color: #c9cfe0; }}
-progressbar trough {{ min-height: 10px; border-radius: 5px; background-color: #2a2f45; border: none; }}
-progressbar progress {{ min-height: 10px; border-radius: 5px; background-color: {ACCENT}; border: none; }}
+.rc-power-btn {{ background-image: none; background-color: {P['card']}; color: {P['fg']};
+                 border: none; border-radius: {P['radius'] + 2}px; padding: 16px; min-width: 96px; }}
+.rc-power-btn:hover {{ background-color: alpha({P['accent']}, 0.25); }}
+.rc-tag {{ background-color: {P['btn']}; border-radius: 4px; padding: 2px 6px; font-size: 10px; color: {P['sub']}; }}
+progressbar trough {{ min-height: 10px; border-radius: 5px; background-color: alpha({P['fg']}, 0.12); border: none; }}
+progressbar progress {{ min-height: 10px; border-radius: 5px; background-color: {P['accent']}; border: none; }}
 """
 
 # name, package(s), description, category, heavy?
@@ -241,6 +279,29 @@ def page(title, subtitle):
     return outer, box
 
 
+def style_chooser(win):
+    """Three big preview buttons that switch the whole desktop look."""
+    from gi.repository import GdkPixbuf
+    row = Gtk.Box(spacing=12, homogeneous=True)
+    for key, name, desc in STYLE_INFO:
+        b = Gtk.Button()
+        b.get_style_context().add_class("rc-style")
+        if key == STYLE:
+            b.get_style_context().add_class("rc-style-on")
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f"/usr/share/revivos/styles/{key}/preview.png", 200, 112, True)
+            v.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
+        except Exception:
+            pass
+        v.pack_start(label(name + ("  ✓" if key == STYLE else ""), "rc-card-title", xalign=0.5), False, False, 0)
+        v.pack_start(label(desc, "rc-sub", xalign=0.5, wrap=True), False, False, 0)
+        b.add(v)
+        b.connect("clicked", lambda _b, k=key: win.apply_style(k))
+        row.pack_start(b, True, True, 0)
+    return row
+
+
 # ---------------------------------------------------------------- pages
 class WelcomePage:
     def __init__(self, win):
@@ -272,6 +333,10 @@ class WelcomePage:
         btns.pack_start(button("Connect to Wi-Fi", cb=lambda: spawn(["nm-connection-editor"])), False, False, 0)
         hero.pack_start(btns, False, False, 4)
         box.pack_start(hero, False, False, 0)
+
+        st = card("Pick your look")
+        st.pack_start(style_chooser(win), False, False, 0)
+        box.pack_start(st, False, False, 0)
 
         sc = card("Keyboard shortcuts")
         grid = Gtk.Grid(column_spacing=24, row_spacing=6)
@@ -473,7 +538,12 @@ class LookPage:
 
     def __init__(self, win):
         self.widget, box = page("Look & Feel", "Make it yours.")
-        th = card("Theme")
+        ds = card("Desktop style")
+        ds.pack_start(label("Changes the taskbar, Start menu, windows, icons and wallpaper all at once.",
+                            "rc-sub", wrap=True), False, False, 0)
+        ds.pack_start(style_chooser(win), False, False, 0)
+        box.pack_start(ds, False, False, 0)
+        th = card("Colour theme (RevivOS style)")
         r = Gtk.Box(spacing=8)
         for name in self.THEMES:
             r.pack_start(button(name, cb=lambda n=name: self.set_theme(n)), False, False, 0)
@@ -719,7 +789,7 @@ class MainWindow(Gtk.Window):
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         left.get_style_context().add_class("rc-sidebar")
         brand = label(f"<span size='large' weight='bold' foreground='{ACCENT}'>◉ RevivOS</span>\n"
-                      f"<span size='small' foreground='#9aa3b8'>version {VERSION}</span>", markup=True)
+                      f"<span size='small' foreground='{P['sub']}'>version {VERSION}</span>", markup=True)
         brand.set_margin_start(16)
         brand.set_margin_top(16)
         brand.set_margin_bottom(12)
@@ -737,6 +807,15 @@ class MainWindow(Gtk.Window):
         self.get_style_context().add_class("rc-bg")
         self.show_all()
         self.show_page(start)
+
+    def apply_style(self, key):
+        if key == STYLE:
+            return
+        self.get_window().set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "wait"))
+        subprocess.run(["revive-style", key])
+        page_name = self.stack.get_visible_child_name() or "welcome"
+        # restart so Revive Center picks up the new colours
+        os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0]), f"--page={page_name}"])
 
     def show_page(self, key):
         if self.stack.get_child_by_name(key):

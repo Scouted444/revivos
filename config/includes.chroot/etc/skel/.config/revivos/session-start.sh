@@ -4,6 +4,14 @@ CONF="$HOME/.config/revivos/settings"
 [ -f "$CONF" ] && . "$CONF"
 
 xsetroot -solid "#1b1e2b" &
+
+# Desktop style can be picked from the boot menu (revivos.style=seven|classic) on first login
+if [ -z "$STYLE" ]; then
+  for w in $(cat /proc/cmdline); do
+    case "$w" in revivos.style=*) REVIVE_STYLE_NO_APPLY=1 revive-style "${w#revivos.style=}" >/dev/null; . "$CONF"; openbox --reconfigure;; esac
+  done
+fi
+xsettingsd &
 lxpolkit &
 numlockx on 2>/dev/null &
 xdg-user-dirs-update &

@@ -1,0 +1,7 @@
+@rect,,8,10,284,30,14,left,bottom,#7da2ce 100,#ffffff 100,
+@search,,18,13,264,24,10,left,bottom,#ffffff 0,#ffffff 0,Search programs and files
+Web Browser,firefox-esr,firefox-esr
+Files,pcmanfm,system-file-manager
+Revive Center,revive-center,revive-center
+Terminal,lxterminal,utilities-terminal
+^sep()

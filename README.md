@@ -19,6 +19,7 @@ as a **Pentium 4 / Pentium M**.
 | **Base** | Debian 12 "bookworm": stable, with security updates until 2028 |
 | **Desktop** | Openbox + tint2 panel + jgmenu start menu, custom RevivOS theme. No heavy desktop environment |
 | **Apps** | Firefox, file manager, text editor, AbiWord, Gnumeric, PDF viewer, image viewer, mpv, calculator, screenshots, Synaptic, GParted |
+| **Desktop styles** | Switch the whole look in one click: **RevivOS** (modern dark), **Seven** (Windows 7-like glass taskbar and start orb) or **Classic** (Windows 95/2000-like grey bevels). Also pickable from the boot menu |
 | **Revive Center** | Welcome screen, PC info (incl. battery health), Speed Boost tweaks, themes and wallpapers, and a one-click **App Shelf** |
 | **Made for old hardware** | zram compressed swap, earlyoom (stops freezes), compositor off by default, trimmed services, lots of Wi-Fi/GPU firmware included |
 | **Installer** | Calamares graphical installer that works **without internet** |
@@ -55,6 +56,19 @@ Not sure? Try the amd64 one first. If it says the CPU isn't supported, use i386.
 | Ctrl + Shift + Esc | Task manager |
 | Print Screen | Screenshot |
 
+## Desktop styles
+
+| RevivOS | Seven | Classic |
+|---|---|---|
+| ![](config/includes.chroot/usr/share/revivos/styles/revivos/preview.png) | ![](config/includes.chroot/usr/share/revivos/styles/seven/preview.png) | ![](config/includes.chroot/usr/share/revivos/styles/classic/preview.png) |
+
+Change it in **Revive Center → Look & Feel**, from a terminal with `revive-style seven` / `classic` / `revivos`,
+or pick *Start RevivOS - Seven look* / *Classic look* in the boot menu.
+
+The Seven and Classic styles use the open-source [Windows-7 GTK theme](https://github.com/B00merang-Project/Windows-7)
+by the B00merang Project and [Chicago95](https://github.com/grassmunk/Chicago95) by grassmunk (both GPL-3.0),
+plus RevivOS's own panel, menu, window and wallpaper designs. RevivOS is not affiliated with Microsoft.
+
 ## Building it yourself
 
 Every push to `main` builds both ISOs on GitHub Actions (about 30–45 min).
@@ -85,4 +99,4 @@ tools/make_art.py                     # regenerates the wallpapers
 ## Credits
 
 RevivOS is built from Debian and many free-software projects (Openbox, tint2, jgmenu, PCManFM,
-Calamares, Arc theme, Papirus icons, and more), each under its own license.
+Calamares, Arc theme, Papirus icons, Chicago95, B00merang Windows-7 and more), each under its own license.

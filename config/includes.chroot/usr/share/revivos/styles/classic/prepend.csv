@@ -1,0 +1,5 @@
+@rect,,0,0,22,2000,0,left,top,#000080 0,#000080 100,
+Revive Center,revive-center,revive-center
+Web Browser,firefox-esr,firefox-esr
+Files,pcmanfm,system-file-manager
+^sep()

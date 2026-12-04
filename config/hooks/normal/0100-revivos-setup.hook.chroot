@@ -144,6 +144,36 @@ else
 fi
 echo "[revivos] bootloader-config installed at $BLC"
 
+# ---------- Desktop styles: Seven (Windows 7-like) and Classic (Windows 95-like) ----------
+# The default RevivOS style reuses the panel/menu files from /etc/skel
+S=/usr/share/revivos/styles/revivos
+cp /etc/skel/.config/tint2/tint2rc /etc/skel/.config/jgmenu/jgmenurc \
+   /etc/skel/.config/jgmenu/prepend.csv /etc/skel/.config/jgmenu/append.csv "$S/"
+
+# Open-source theme packs, fetched at build time (GPL-3.0):
+#   B00merang-Project/Windows-7 (GTK theme)  and  grassmunk/Chicago95 (GTK theme, icons, cursors)
+TMP=$(mktemp -d)
+fetch() { curl -fsSL --retry 3 -o "$TMP/$1.tar.gz" "$2" && mkdir -p "$TMP/$1" && tar -xzf "$TMP/$1.tar.gz" -C "$TMP/$1" --strip-components=1; }
+if fetch win7 https://github.com/B00merang-Project/Windows-7/archive/refs/heads/master.tar.gz; then
+  rm -rf /usr/share/themes/Windows-7 && mkdir -p /usr/share/themes/Windows-7
+  cp -r "$TMP/win7/index.theme" "$TMP/win7/gtk-2.0" "$TMP/win7/gtk-3.0" /usr/share/themes/Windows-7/ 2>/dev/null || true
+  [ -f "$TMP/win7/LICENSE" ] && cp "$TMP/win7/LICENSE" /usr/share/themes/Windows-7/
+  echo "[revivos] installed Windows-7 GTK theme"
+else
+  echo "[revivos] WARN: could not download Windows-7 theme (Seven style will fall back to Arc)"
+fi
+if fetch c95 https://github.com/grassmunk/Chicago95/archive/refs/heads/master.tar.gz; then
+  rm -rf /usr/share/themes/Chicago95 && cp -r "$TMP/c95/Theme/Chicago95" /usr/share/themes/Chicago95
+  for d in "$TMP"/c95/Icons/*/; do n=$(basename "$d"); rm -rf "/usr/share/icons/$n"; cp -r "$d" "/usr/share/icons/$n"; done
+  for d in "$TMP"/c95/Cursors/*/; do n=$(basename "$d"); [ -d "$d/cursors" ] && { rm -rf "/usr/share/icons/$n"; cp -r "$d" "/usr/share/icons/$n"; }; done
+  mkdir -p /usr/share/doc/chicago95 && cp "$TMP"/c95/LICENSE* /usr/share/doc/chicago95/ 2>/dev/null || true
+  gtk-update-icon-cache -f /usr/share/icons/Chicago95 2>/dev/null || true
+  echo "[revivos] installed Chicago95 theme, icons: $(ls "$TMP"/c95/Icons | tr '\n' ' ') cursors: $(ls "$TMP"/c95/Cursors | tr '\n' ' ')"
+else
+  echo "[revivos] WARN: could not download Chicago95 (Classic style will fall back to Arc)"
+fi
+rm -rf "$TMP"
+
 # ---------- Misc ----------
 # Make sure our scripts are executable
 chmod 755 /usr/local/bin/* 2>/dev/null || true

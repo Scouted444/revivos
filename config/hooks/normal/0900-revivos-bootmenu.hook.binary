@@ -6,6 +6,52 @@ for f in $(find boot isolinux -type f \( -name '*.cfg' \) 2>/dev/null); do
          -e 's/Debian GNU\/Linux/RevivOS/g' \
          -e 's/Graphical Debian Installer/Install RevivOS/g' "$f"
 done
+# Extra boot entries that start straight into the Seven or Classic desktop style
+if [ -f isolinux/live.cfg ]; then
+  awk -v styles="seven:Seven look|classic:Classic look" '
+    BEGIN { n = split(styles, S, "|") }
+    { L[NR] = $0 }
+    END {
+      st = 0; for (i = 1; i <= NR; i++) if (L[i] ~ /^label /) { st = i; break }
+      if (!st) { for (i = 1; i <= NR; i++) print L[i]; exit }
+      en = NR; for (i = st + 1; i <= NR; i++) if (L[i] ~ /^label / || L[i] ~ /^[ \t]*$/) { en = i - 1; break }
+      for (i = 1; i <= en; i++) print L[i]
+      for (k = 1; k <= n; k++) {
+        split(S[k], p, ":"); print ""
+        for (i = st; i <= en; i++) {
+          l = L[i]
+          if (l ~ /menu default/) continue
+          if (l ~ /^label /) l = l "-" p[1]
+          if (l ~ /menu label/) sub(/ \(/, " - " p[2] " (", l)
+          if (l ~ /append /) l = l " revivos.style=" p[1]
+          print l
+        }
+      }
+      for (i = en + 1; i <= NR; i++) print L[i]
+    }' isolinux/live.cfg > /tmp/live.cfg && mv /tmp/live.cfg isolinux/live.cfg
+fi
+for f in $(grep -l 'menuentry "Start RevivOS' boot/grub/*.cfg 2>/dev/null); do
+  awk -v styles="seven:Seven look|classic:Classic look" '
+    BEGIN { n = split(styles, S, "|") }
+    { L[NR] = $0 }
+    END {
+      st = 0; for (i = 1; i <= NR; i++) if (L[i] ~ /^[ \t]*menuentry "Start RevivOS/) { st = i; break }
+      en = 0; for (i = st + 1; i <= NR; i++) if (L[i] ~ /^[ \t]*}/) { en = i; break }
+      if (!st || !en) { for (i = 1; i <= NR; i++) print L[i]; exit }
+      for (i = 1; i <= en; i++) print L[i]
+      for (k = 1; k <= n; k++) {
+        split(S[k], p, ":")
+        for (i = st; i <= en; i++) {
+          l = L[i]
+          if (i == st) { sub(/ \(/, " - " p[2] " (", l); gsub(/ --hotkey=[a-z]/, "", l) }
+          if (l ~ /^[ \t]*linux[ \t]/) l = l " revivos.style=" p[1]
+          print l
+        }
+      }
+      for (i = en + 1; i <= NR; i++) print L[i]
+    }' "$f" > /tmp/grubcfg && mv /tmp/grubcfg "$f"
+done
+
 # Boot automatically after 10 seconds instead of waiting forever
 for f in isolinux/isolinux.cfg; do
   [ -f "$f" ] || continue

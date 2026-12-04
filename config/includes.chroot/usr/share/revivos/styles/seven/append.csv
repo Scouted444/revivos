@@ -1,0 +1,3 @@
+^sep()
+Control Panel,revive-center --page=look,preferences-system
+Shut down...,revive-power,system-shutdown

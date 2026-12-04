@@ -120,6 +120,13 @@ jobs:
           typestr "revivo"; mon "sendkey tab"; sleep 1; typestr "live"; mon "sendkey ret"
           sleep 75; shot 4-after-login
           mon "sendkey esc"; sleep 1; mon "sendkey meta_l"; sleep 4; shot 5-start-menu
+          mon "sendkey esc"; sleep 1
+          # Try each desktop style from a terminal
+          for st in seven classic; do
+            mon "sendkey ctrl-alt-t"; sleep 6
+            typestr "revive-style $st"; mon "sendkey ret"; sleep 10; shot "6-style-$st"
+            mon "sendkey meta_l"; sleep 4; shot "7-style-$st-menu"; mon "sendkey esc"; sleep 1
+          done
           echo "----- serial log (filtered) -----"
           grep -aiE "lightdm|autologin|live-config|openbox|revivo|failed|error" serial.log | tail -n 120 || true
           echo "info status" | socat - unix-connect:/tmp/mon.sock
