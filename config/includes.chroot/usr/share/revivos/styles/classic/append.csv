@@ -1,0 +1,5 @@
+^sep()
+Settings,revive-center --page=look,preferences-system
+Run...,lxterminal,system-run
+^sep()
+Shut Down...,revive-power,system-shutdown

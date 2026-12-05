@@ -1,0 +1,121 @@
+#!/bin/bash
+# revive-style - switch the whole desktop look in one go.
+#   revive-style seven     Windows 7-like: glass taskbar, start orb, blue windows
+#   revive-style classic   Windows 95/2000-like: grey bevels, teal desktop
+#   revive-style revivos   the default dark RevivOS look
+#   also: xp, ten, mac, unity, gnome2, chromebook  (see --list)
+#   revive-style --list    show styles   |   revive-style --current
+STYLES=/usr/share/revivos/styles
+CFG="$HOME/.config"
+SETTINGS="$CFG/revivos/settings"
+
+current() { grep -s '^STYLE=' "$SETTINGS" | cut -d= -f2 | tail -n1; }
+
+case "$1" in
+  ""|-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --list) for d in "$STYLES"/*/; do basename "$d"; done; exit 0 ;;
+  --current) c=$(current); echo "${c:-revivos}"; exit 0 ;;
+esac
+
+STYLE="$1"
+D="$STYLES/$STYLE"
+if [ ! -f "$D/style.conf" ]; then echo "Unknown style '$STYLE'. Try: $(ls "$STYLES" | tr '\n' ' ')"; exit 1; fi
+# shellcheck disable=SC1091
+. "$D/style.conf"
+
+# Fall back gracefully if an optional theme pack is missing
+have_theme() { [ -d "/usr/share/themes/$1" ] || [ -d "$HOME/.themes/$1" ]; }
+have_icons() { [ -d "/usr/share/icons/$1" ] || [ -d "$HOME/.icons/$1" ]; }
+have_theme "$GTK_THEME" || GTK_THEME="${GTK_FALLBACK:-Arc}"
+have_icons "$ICON_THEME" || ICON_THEME="${ICON_FALLBACK:-Papirus}"
+have_icons "$CURSOR_THEME" || CURSOR_THEME="${CURSOR_FALLBACK:-DMZ-White}"
+
+# Stop the panels, start menu and desktop BEFORE touching their config files:
+# tint2 reloads itself when its file changes, which races with the restart below.
+LIVE=0
+if [ -n "$DISPLAY" ] && [ -z "$REVIVE_STYLE_NO_APPLY" ]; then
+  LIVE=1
+  pkill -u "$USER" -x tint2; pkill -u "$USER" -x jgmenu; pkill -u "$USER" -x pcmanfm
+  for _ in $(seq 1 40); do
+    pgrep -u "$USER" -x tint2 >/dev/null || pgrep -u "$USER" -x pcmanfm >/dev/null || break
+    sleep 0.1
+  done
+  pkill -9 -u "$USER" -x tint2 2>/dev/null
+fi
+
+mkdir -p "$CFG/tint2" "$CFG/jgmenu" "$CFG/gtk-3.0" "$CFG/revivos" "$CFG/pcmanfm/default" "$HOME/.icons/default"
+
+# Panel + start menu
+cp "$D/tint2rc" "$CFG/tint2/tint2rc"
+cp "$D/jgmenurc" "$CFG/jgmenu/jgmenurc"
+rm -f "$CFG"/tint2/extra-*.tint2rc
+for f in "$D"/extra-*.tint2rc; do [ -f "$f" ] && cp "$f" "$CFG/tint2/"; done
+for f in prepend.csv append.csv; do
+  if [ -f "$D/$f" ]; then cp "$D/$f" "$CFG/jgmenu/$f"; else rm -f "$CFG/jgmenu/$f"; fi
+done
+
+# GTK apps (files for new apps, xsettingsd for apps already open)
+cat > "$CFG/gtk-3.0/settings.ini" <<EOF
+[Settings]
+gtk-theme-name=$GTK_THEME
+gtk-icon-theme-name=$ICON_THEME
+gtk-cursor-theme-name=$CURSOR_THEME
+gtk-font-name=$FONT
+gtk-application-prefer-dark-theme=$DARK
+gtk-enable-animations=0
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintslight
+gtk-xft-rgba=rgb
+EOF
+cat > "$HOME/.gtkrc-2.0" <<EOF
+gtk-theme-name="$GTK_THEME"
+gtk-icon-theme-name="$ICON_THEME"
+gtk-cursor-theme-name="$CURSOR_THEME"
+gtk-font-name="$FONT"
+EOF
+cat > "$HOME/.xsettingsd" <<EOF
+Net/ThemeName "$GTK_THEME"
+Net/IconThemeName "$ICON_THEME"
+Gtk/CursorThemeName "$CURSOR_THEME"
+Gtk/FontName "$FONT"
+Net/EnableEventSounds 0
+Xft/Antialias 1
+Xft/Hinting 1
+Xft/HintStyle "hintslight"
+Xft/RGBA "rgb"
+EOF
+printf '[Icon Theme]\nInherits=%s\n' "$CURSOR_THEME" > "$HOME/.icons/default/index.theme"
+
+# Window borders
+RC="$CFG/openbox/rc.xml"
+if [ -f "$RC" ]; then
+  sed -i "/<theme>/,/<\/theme>/ s|^\(\s*\)<name>[^<]*</name>|\1<name>$OB_THEME</name>|" "$RC"
+  sed -i "s|<titleLayout>[^<]*</titleLayout>|<titleLayout>${OB_LAYOUT:-NLIMC}</titleLayout>|" "$RC"
+  sed -i "s|<font place=\"\([A-Za-z]*\)\"><name>[^<]*</name><size>[0-9]*</size>|<font place=\"\1\"><name>$OB_FONT</name><size>$OB_FONT_SIZE</size>|g" "$RC"
+fi
+
+# Desktop wallpaper + icon colours
+DI="$CFG/pcmanfm/default/desktop-items-0.conf"
+[ -f "$DI" ] || cp /etc/skel/.config/pcmanfm/default/desktop-items-0.conf "$DI"
+setkv() { if grep -q "^$1=" "$DI"; then sed -i "s|^$1=.*|$1=$2|" "$DI"; else echo "$1=$2" >> "$DI"; fi; }
+setkv wallpaper "$WALLPAPER"
+setkv wallpaper_mode "$WALLPAPER_MODE"
+setkv desktop_bg "$DESK_BG"
+setkv desktop_fg "$DESK_FG"
+setkv desktop_shadow "$DESK_SHADOW"
+setkv desktop_font "$FONT"
+
+# Remember the choice
+touch "$SETTINGS"
+if grep -q '^STYLE=' "$SETTINGS"; then sed -i "s/^STYLE=.*/STYLE=$STYLE/" "$SETTINGS"; else echo "STYLE=$STYLE" >> "$SETTINGS"; fi
+
+# Apply live (only when we are inside a running desktop)
+if [ "$LIVE" = 1 ]; then
+  openbox --reconfigure 2>/dev/null
+  if pgrep -u "$USER" -x xsettingsd >/dev/null; then pkill -HUP -u "$USER" -x xsettingsd; else (xsettingsd >/dev/null 2>&1 &); fi
+  (tint2 >/dev/null 2>&1 &)
+  for f in "$CFG"/tint2/extra-*.tint2rc; do [ -f "$f" ] && (tint2 -c "$f" >/dev/null 2>&1 &); done
+  (pcmanfm --desktop --profile default >/dev/null 2>&1 &)
+fi
+echo "Desktop style is now: $NAME"

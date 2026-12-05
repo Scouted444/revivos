@@ -4,6 +4,14 @@ CONF="$HOME/.config/revivos/settings"
 [ -f "$CONF" ] && . "$CONF"
 
 xsetroot -solid "#1b1e2b" &
+
+# Desktop style can be picked from the boot menu (revivos.style=seven|classic) on first login
+if [ -z "$STYLE" ]; then
+  for w in $(cat /proc/cmdline); do
+    case "$w" in revivos.style=*) REVIVE_STYLE_NO_APPLY=1 revive-style "${w#revivos.style=}" >/dev/null; . "$CONF"; openbox --reconfigure;; esac
+  done
+fi
+xsettingsd &
 lxpolkit &
 numlockx on 2>/dev/null &
 xdg-user-dirs-update &
@@ -11,6 +19,7 @@ xdg-user-dirs-update &
 # Desktop (wallpaper + icons) and panel
 pcmanfm --desktop --profile default &
 tint2 &
+for f in "$HOME"/.config/tint2/extra-*.tint2rc; do [ -f "$f" ] && tint2 -c "$f" & done
 
 # Optional compositor (shadows/transparency) - off by default for speed
 if [ "${COMPOSITOR:-off}" = "on" ]; then picom --config "$HOME/.config/picom/picom.conf" -b; fi

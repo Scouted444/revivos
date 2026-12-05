@@ -1,0 +1,71 @@
+# RevivOS Unity Openbox theme (generated)
+border.width: 1
+padding.width: 8
+padding.height: 6
+window.handle.width: 0
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.active.border.color: #2b2929
+window.inactive.border.color: #2b2929
+window.active.client.color: #f2f1f0
+window.inactive.client.color: #f2f1f0
+window.active.title.bg: Flat Gradient Vertical
+window.active.title.bg.color: #4b4a45
+window.active.title.bg.colorTo: #3c3b37
+window.inactive.title.bg: Flat Solid
+window.inactive.title.bg.color: #3c3b37
+window.active.label.bg: ParentRelative
+window.inactive.label.bg: ParentRelative
+window.active.label.text.color: #dfdbd2
+window.inactive.label.text.color: #8a877f
+window.label.text.justify: left
+window.active.button.unpressed.bg: ParentRelative
+window.active.button.unpressed.image.color: #dfdbd2
+window.active.button.hover.bg: Flat Solid
+window.active.button.hover.bg.color: #e95420
+window.active.button.hover.image.color: #ffffff
+window.active.button.pressed.bg: Flat Solid
+window.active.button.pressed.bg.color: #e95420
+window.active.button.pressed.image.color: #ffffff
+window.active.button.disabled.bg: ParentRelative
+window.active.button.disabled.image.color: #dfdbd2
+window.active.button.toggled.bg: ParentRelative
+window.active.button.toggled.image.color: #dfdbd2
+window.inactive.button.unpressed.bg: ParentRelative
+window.inactive.button.unpressed.image.color: #8a877f
+window.inactive.button.hover.bg: Flat Solid
+window.inactive.button.hover.bg.color: #e95420
+window.inactive.button.hover.image.color: #ffffff
+window.inactive.button.pressed.bg: Flat Solid
+window.inactive.button.pressed.bg.color: #e95420
+window.inactive.button.pressed.image.color: #ffffff
+window.inactive.button.disabled.bg: ParentRelative
+window.inactive.button.disabled.image.color: #8a877f
+window.inactive.button.toggled.bg: ParentRelative
+window.inactive.button.toggled.image.color: #dfdbd2
+menu.border.width: 1
+menu.border.color: #2b2929
+menu.title.bg: Flat Solid
+menu.title.bg.color: #f2f1f0
+menu.title.text.color: #3c3c3c
+menu.title.text.justify: left
+menu.items.bg: Flat Solid
+menu.items.bg.color: #f2f1f0
+menu.items.text.color: #3c3c3c
+menu.items.disabled.text.color: #888888
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: #e95420
+menu.items.active.text.color: #ffffff
+menu.separator.color: #888888
+menu.separator.width: 1
+menu.separator.padding.width: 6
+menu.separator.padding.height: 3
+osd.border.width: 1
+osd.border.color: #2b2929
+osd.bg: Flat Solid
+osd.bg.color: #f2f1f0
+osd.label.text.color: #3c3c3c
+osd.hilight.bg: Flat Solid
+osd.hilight.bg.color: #e95420
+osd.unhilight.bg: Flat Solid
+osd.unhilight.bg.color: #2b2929

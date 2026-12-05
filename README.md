@@ -17,8 +17,9 @@ as a **Pentium 4 / Pentium M**.
 | | |
 |---|---|
 | **Base** | Debian 12 "bookworm": stable, with security updates until 2028 |
-| **Desktop** | Openbox + tint2 panel + jgmenu start menu. Three themes: the default, a flat **Classic** look (Windows 2000-style), and a glossy **Aero** look (Windows 7-style glass). No heavy desktop environment |
+| **Desktop** | Openbox + tint2 panel + jgmenu start menu, custom RevivOS theme. No heavy desktop environment |
 | **Apps** | Firefox, file manager, text editor, AbiWord, Gnumeric, PDF viewer, image viewer, mpv, calculator, screenshots, Synaptic, GParted |
+| **Desktop styles** | 9 one-click looks: RevivOS, Seven (Win 7), Classic (Win 95), XP, Ten (Win 10), Mac, Unity (Ubuntu), GNOME 2 and Chromebook |
 | **Revive Center** | Welcome screen, PC info (incl. battery health), Speed Boost tweaks, themes and wallpapers, and a one-click **App Shelf** |
 | **Made for old hardware** | zram compressed swap, earlyoom (stops freezes), compositor off by default, trimmed services, lots of Wi-Fi/GPU firmware included |
 | **Installer** | Calamares graphical installer that works **without internet** |
@@ -55,6 +56,26 @@ Not sure? Try the amd64 one first. If it says the CPU isn't supported, use i386.
 | Ctrl + Shift + Esc | Task manager |
 | Print Screen | Screenshot |
 
+## Desktop styles
+
+Nine looks, switchable in one click (screenshots from the automatic boot test):
+
+| | | |
+|---|---|---|
+| **RevivOS** - modern dark<br>![](config/includes.chroot/usr/share/revivos/styles/revivos/preview.png) | **Seven** - Windows 7-like<br>![](config/includes.chroot/usr/share/revivos/styles/seven/preview.png) | **Classic** - Windows 95/2000-like<br>![](config/includes.chroot/usr/share/revivos/styles/classic/preview.png) |
+| **XP** - Windows XP-like<br>![](config/includes.chroot/usr/share/revivos/styles/xp/preview.png) | **Ten** - Windows 10-like<br>![](config/includes.chroot/usr/share/revivos/styles/ten/preview.png) | **Mac** - menu bar + dock<br>![](config/includes.chroot/usr/share/revivos/styles/mac/preview.png) |
+| **Unity** - Ubuntu-like<br>![](config/includes.chroot/usr/share/revivos/styles/unity/preview.png) | **GNOME 2** - classic Linux<br>![](config/includes.chroot/usr/share/revivos/styles/gnome2/preview.png) | **Chromebook** - ChromeOS-like<br>![](config/includes.chroot/usr/share/revivos/styles/chromebook/preview.png) |
+
+Change it in **Revive Center → Look & Feel**, or from a terminal: `revive-style --list`, then e.g. `revive-style xp`.
+*Seven* and *Classic* can also be picked straight from the boot menu.
+
+GTK themes used (all open source, fetched at build time): [Windows-7](https://github.com/B00merang-Project/Windows-7),
+[Windows-XP](https://github.com/B00merang-Project/Windows-XP), [Windows-10](https://github.com/B00merang-Project/Windows-10)
+and [macOS](https://github.com/B00merang-Project/macOS) by the B00merang Project, [Chicago95](https://github.com/grassmunk/Chicago95),
+[Clearlooks-Phenix](https://github.com/jpfleury/clearlooks-phenix), plus Debian's Yaru and Tango.
+Panels, menus, window borders, wallpapers and logos are RevivOS's own designs.
+RevivOS is not affiliated with Microsoft, Apple, Google or Canonical.
+
 ## Building it yourself
 
 Every push to `main` builds both ISOs on GitHub Actions (about 30–45 min).
@@ -77,7 +98,7 @@ config/includes.chroot/               # files copied straight into the OS
   etc/skel/.config/                   #   default desktop config (openbox, tint2, jgmenu...)
   usr/local/bin/revive-center         #   Revive Center app (Python + GTK3)
   usr/local/sbin/revive-helper        #   admin actions used by Revive Center
-  usr/share/themes/RevivOS*/          #   window themes (default, Classic, Aero)
+  usr/share/themes/RevivOS/           #   window theme
   usr/share/backgrounds/revivos/      #   wallpapers
 tools/make_art.py                     # regenerates the wallpapers
 ```
@@ -85,4 +106,4 @@ tools/make_art.py                     # regenerates the wallpapers
 ## Credits
 
 RevivOS is built from Debian and many free-software projects (Openbox, tint2, jgmenu, PCManFM,
-Calamares, Arc theme, Papirus icons, and more), each under its own license.
+Calamares, Arc theme, Papirus icons, Chicago95, B00merang Windows-7 and more), each under its own license.

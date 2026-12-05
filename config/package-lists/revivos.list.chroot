@@ -94,6 +94,8 @@ desktop-file-utils
 shared-mime-info
 librsvg2-common
 gtk2-engines-pixbuf
+gtk2-engines-murrine
+xsettingsd
 gnome-themes-extra
 arc-theme
 papirus-icon-theme

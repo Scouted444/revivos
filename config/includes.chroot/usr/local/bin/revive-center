@@ -21,7 +21,6 @@ CONF_DIR = os.path.join(HOME, ".config", "revivos")
 SETTINGS = os.path.join(CONF_DIR, "settings")
 WELCOMED = os.path.join(CONF_DIR, "welcomed")
 IS_LIVE = os.path.isdir("/run/live/medium")
-ACCENT = "#4fd1a5"
 
 
 def read_version():
@@ -34,31 +33,94 @@ def read_version():
 
 VERSION = read_version()
 
+def current_style():
+    try:
+        with open(SETTINGS) as f:
+            for line in f:
+                if line.startswith("STYLE="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "revivos"
+
+
+STYLE = current_style()
+
+# Colours for Revive Center itself, so it matches the chosen desktop style
+PALETTES = {
+    "revivos": dict(bg="#161925", fg="#dfe3ee", side="#10131c", card="#1e2233", title="#ffffff",
+                    sub="#9aa3b8", accent="#4fd1a5", accent_fg="#10131c", btn="#2a2f45", btn_fg="#ffffff",
+                    btn_hover="#353b56", radius=8, sel_fg="#ffffff"),
+    "seven": dict(bg="#ffffff", fg="#1e1e1e", side="#e9f1fa", card="#f5f8fc", title="#1e3287",
+                  sub="#5a6472", accent="#2f74c8", accent_fg="#ffffff", btn="#eef2f7", btn_fg="#1e1e1e",
+                  btn_hover="#dcecfc", radius=4, sel_fg="#000000"),
+    "classic": dict(bg="#c0c0c0", fg="#000000", side="#c0c0c0", card="#d4d0c8", title="#000080",
+                    sub="#404040", accent="#000080", accent_fg="#ffffff", btn="#c0c0c0", btn_fg="#000000",
+                    btn_hover="#d0d0d0", radius=0, sel_fg="#ffffff"),
+    "xp": dict(bg="#ece9d8", fg="#000000", side="#d6dff7", card="#ffffff", title="#0a3fa6",
+               sub="#4d4d4d", accent="#2f9a2f", accent_fg="#ffffff", btn="#f4f3ee", btn_fg="#000000",
+               btn_hover="#e3eefc", radius=3, sel_fg="#000000"),
+    "ten": dict(bg="#ffffff", fg="#1b1b1b", side="#f2f2f2", card="#f7f7f7", title="#1b1b1b",
+                sub="#5d5d5d", accent="#0078d7", accent_fg="#ffffff", btn="#e6e6e6", btn_fg="#1b1b1b",
+                btn_hover="#d6d6d6", radius=0, sel_fg="#000000"),
+    "mac": dict(bg="#f5f5f7", fg="#1d1d1f", side="#e8e8ed", card="#ffffff", title="#1d1d1f",
+                sub="#6e6e73", accent="#007aff", accent_fg="#ffffff", btn="#ffffff", btn_fg="#1d1d1f",
+                btn_hover="#ececf0", radius=10, sel_fg="#000000"),
+    "unity": dict(bg="#f2f1f0", fg="#3c3c3c", side="#3c3b37", card="#ffffff", title="#3c3c3c",
+                  sub="#77756f", accent="#e95420", accent_fg="#ffffff", btn="#ffffff", btn_fg="#3c3c3c",
+                  btn_hover="#f6e0d6", radius=4, sel_fg="#ffffff", side_fg="#dfdbd2"),
+    "gnome2": dict(bg="#edeceb", fg="#000000", side="#dcdad5", card="#f7f7f6", title="#204a87",
+                   sub="#555753", accent="#3465a4", accent_fg="#ffffff", btn="#e8e8e7", btn_fg="#000000",
+                   btn_hover="#dbe6f3", radius=3, sel_fg="#000000"),
+    "chromebook": dict(bg="#ffffff", fg="#202124", side="#f1f3f4", card="#f8f9fa", title="#202124",
+                       sub="#5f6368", accent="#1a73e8", accent_fg="#ffffff", btn="#ffffff", btn_fg="#1a73e8",
+                       btn_hover="#e8f0fe", radius=16, sel_fg="#000000"),
+}
+P = PALETTES.get(STYLE, PALETTES["revivos"])
+ACCENT = P["accent"]
+
+STYLE_INFO = [
+    ("revivos", "RevivOS", "Modern dark look with a mint accent"),
+    ("seven", "Seven", "Glass taskbar, round start button, blue windows - feels like Windows 7"),
+    ("classic", "Classic", "Grey bevels and a teal desktop - feels like Windows 95/2000"),
+    ("xp", "XP", "Blue taskbar, green start button, rolling hills - feels like Windows XP"),
+    ("ten", "Ten", "Flat dark taskbar and clean white windows - feels like Windows 10"),
+    ("mac", "Mac", "Menu bar on top and an app dock at the bottom - feels like macOS"),
+    ("unity", "Unity", "Launcher on the left, orange and aubergine - feels like Ubuntu"),
+    ("gnome2", "GNOME 2", "Applications/Places panel on top, taskbar below - classic Linux"),
+    ("chromebook", "Chromebook", "Rounded shelf, launcher circle and status pill - feels like ChromeOS"),
+]
+
 CSS = f"""
-window, .rc-bg {{ background-color: #161925; color: #dfe3ee; }}
-.rc-sidebar {{ background-color: #10131c; }}
-.rc-sidebar row {{ padding: 10px 14px; }}
-.rc-sidebar row:selected {{ background-color: alpha({ACCENT}, 0.18); color: #ffffff;
-                            border-left: 3px solid {ACCENT}; }}
-.rc-title {{ font-size: 22px; font-weight: bold; color: #ffffff; }}
-.rc-sub {{ color: #9aa3b8; }}
-.rc-card {{ background-color: #1e2233; border-radius: 8px; padding: 14px; }}
-.rc-card-title {{ font-weight: bold; color: #ffffff; }}
-.rc-big {{ font-size: 18px; font-weight: bold; color: {ACCENT}; }}
-.rc-accent {{ background-image: none; background-color: {ACCENT}; color: #10131c;
-              font-weight: bold; border: none; border-radius: 6px; padding: 8px 16px; }}
-.rc-accent:hover {{ background-color: #6fe3bb; }}
-.rc-btn {{ background-image: none; background-color: #2a2f45; color: #ffffff;
-           border: none; border-radius: 6px; padding: 6px 14px; }}
-.rc-btn:hover {{ background-color: #353b56; }}
+window, .rc-bg {{ background-color: {P['bg']}; color: {P['fg']}; }}
+.rc-sidebar {{ background-color: {P['side']}; }}
+.rc-sidebar row {{ padding: 10px 14px; color: {P.get('side_fg', P['fg'])}; }}
+.rc-sidebar row:selected {{ background-color: alpha({P['accent']}, 0.22); color: {P['fg']};
+                            border-left: 3px solid {P['accent']}; }}
+.rc-title {{ font-size: 22px; font-weight: bold; color: {P['title']}; }}
+.rc-sub {{ color: {P['sub']}; }}
+.rc-card {{ background-color: {P['card']}; border-radius: {P['radius']}px; padding: 14px;
+            border: 1px solid alpha({P['fg']}, 0.08); }}
+.rc-card-title {{ font-weight: bold; color: {P['title']}; }}
+.rc-big {{ font-size: 18px; font-weight: bold; color: {P['accent']}; }}
+.rc-accent {{ background-image: none; background-color: {P['accent']}; color: {P['accent_fg']};
+              font-weight: bold; border: none; border-radius: {P['radius']}px; padding: 8px 16px; }}
+.rc-accent:hover {{ background-color: shade({P['accent']}, 1.15); }}
+.rc-btn {{ background-image: none; background-color: {P['btn']}; color: {P['btn_fg']};
+           border: 1px solid alpha({P['fg']}, 0.15); border-radius: {P['radius']}px; padding: 6px 14px; }}
+.rc-btn:hover {{ background-color: {P['btn_hover']}; }}
+.rc-style {{ background-image: none; background-color: {P['btn']}; border: 2px solid transparent;
+             border-radius: {P['radius']}px; padding: 8px; }}
+.rc-style:hover {{ border-color: alpha({P['accent']}, 0.5); }}
+.rc-style-on {{ border-color: {P['accent']}; }}
 .rc-danger {{ background-image: none; background-color: #ff6b6b; color: #10131c;
               border: none; border-radius: 6px; padding: 8px 16px; font-weight: bold; }}
-.rc-power-btn {{ background-image: none; background-color: #1e2233; color: #ffffff;
-                 border: none; border-radius: 10px; padding: 16px; min-width: 96px; }}
-.rc-power-btn:hover {{ background-color: alpha({ACCENT}, 0.25); }}
-.rc-tag {{ background-color: #2a2f45; border-radius: 4px; padding: 2px 6px; font-size: 10px; color: #c9cfe0; }}
-progressbar trough {{ min-height: 10px; border-radius: 5px; background-color: #2a2f45; border: none; }}
-progressbar progress {{ min-height: 10px; border-radius: 5px; background-color: {ACCENT}; border: none; }}
+.rc-power-btn {{ background-image: none; background-color: {P['card']}; color: {P['fg']};
+                 border: none; border-radius: {P['radius'] + 2}px; padding: 16px; min-width: 96px; }}
+.rc-power-btn:hover {{ background-color: alpha({P['accent']}, 0.25); }}
+.rc-tag {{ background-color: {P['btn']}; border-radius: 4px; padding: 2px 6px; font-size: 10px; color: {P['sub']}; }}
+progressbar trough {{ min-height: 10px; border-radius: 5px; background-color: alpha({P['fg']}, 0.12); border: none; }}
+progressbar progress {{ min-height: 10px; border-radius: 5px; background-color: {P['accent']}; border: none; }}
 """
 
 # name, package(s), description, category, heavy?
@@ -148,6 +210,15 @@ def save_setting(key, value):
         f.write("# RevivOS user settings (Revive Center edits this file)\n")
         for k, v in data.items():
             f.write(f"{k}={v}\n")
+
+
+def restart_panels():
+    """Restart the main panel plus any extra panels/docks the style uses."""
+    import glob
+    subprocess.run(["pkill", "-x", "tint2"])
+    spawn(["tint2"])
+    for f in glob.glob(os.path.join(HOME, ".config/tint2/extra-*.tint2rc")):
+        spawn(["tint2", "-c", f])
 
 
 def human(n):
@@ -241,6 +312,35 @@ def page(title, subtitle):
     return outer, box
 
 
+def style_chooser(win):
+    """Three big preview buttons that switch the whole desktop look."""
+    from gi.repository import GdkPixbuf
+    row = Gtk.FlowBox()
+    row.set_max_children_per_line(3)
+    row.set_min_children_per_line(2)
+    row.set_column_spacing(10)
+    row.set_row_spacing(10)
+    row.set_homogeneous(True)
+    row.set_selection_mode(Gtk.SelectionMode.NONE)
+    for key, name, desc in STYLE_INFO:
+        b = Gtk.Button()
+        b.get_style_context().add_class("rc-style")
+        if key == STYLE:
+            b.get_style_context().add_class("rc-style-on")
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f"/usr/share/revivos/styles/{key}/preview.png", 176, 99, True)
+            v.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
+        except Exception:
+            pass
+        v.pack_start(label(name + ("  ✓" if key == STYLE else ""), "rc-card-title", xalign=0.5), False, False, 0)
+        v.pack_start(label(desc, "rc-sub", xalign=0.5, wrap=True), False, False, 0)
+        b.add(v)
+        b.connect("clicked", lambda _b, k=key: win.apply_style(k))
+        row.add(b)
+    return row
+
+
 # ---------------------------------------------------------------- pages
 class WelcomePage:
     def __init__(self, win):
@@ -272,6 +372,10 @@ class WelcomePage:
         btns.pack_start(button("Connect to Wi-Fi", cb=lambda: spawn(["nm-connection-editor"])), False, False, 0)
         hero.pack_start(btns, False, False, 4)
         box.pack_start(hero, False, False, 0)
+
+        st = card("Pick your look")
+        st.pack_start(style_chooser(win), False, False, 0)
+        box.pack_start(st, False, False, 0)
 
         sc = card("Keyboard shortcuts")
         grid = Gtk.Grid(column_spacing=24, row_spacing=6)
@@ -465,92 +569,24 @@ class SpeedPage:
 
 
 class LookPage:
-    # gtk: GTK3/2 widget theme   icons: icon theme   dark: prefer-dark-theme
-    # ob: openbox window-border theme (titlebars, menus, Alt+Tab)
-    # panel: key into PANEL_PALETTES - recolors the taskbar + start menu to match
-    # wallpaper: file in /usr/share/backgrounds/revivos to switch to, or None to leave it
-    # compositor: "on"/"off" to force picom, or None to leave it as it is
     THEMES = {
-        "Dark":           dict(gtk="Arc-Dark",   icons="Papirus-Dark", dark=True,
-                                ob="RevivOS", panel="Default",
-                                wallpaper=None, compositor=None),
-        "Light":          dict(gtk="Arc",        icons="Papirus",      dark=False,
-                                ob="RevivOS", panel="Default",
-                                wallpaper=None, compositor=None),
-        "Dark titlebars": dict(gtk="Arc-Darker", icons="Papirus-Dark", dark=False,
-                                ob="RevivOS", panel="Default",
-                                wallpaper=None, compositor=None),
-        "Classic":        dict(gtk="Adwaita",    icons="Adwaita",      dark=False,
-                                ob="RevivOS-Classic", panel="Classic",
-                                wallpaper="05-classic.jpg", compositor="off"),
-        "Aero":           dict(gtk="Arc",        icons="Papirus",      dark=False,
-                                ob="RevivOS-Aero", panel="Aero",
-                                wallpaper="06-aero.jpg", compositor="on"),
-    }
-
-    # Each numbered block below matches the "# N: ..." sections in tint2rc,
-    # in the exact order those 6 colour lines already appear in each block:
-    # background_color, border_color, *_hover (x2), *_pressed (x2).
-    # Blocks 2 (plain task) and 6 (urgent task, semantic red) are the same
-    # in every theme, so they're shared rather than repeated per palette.
-    _TASK_NORMAL = ["#ffffff"] * 6
-    _URGENT = ["#ff6b6b"] * 6
-    PANEL_PALETTES = {
-        "Default": {
-            1: ["#161925", "#000000", "#161925", "#000000", "#161925", "#000000"],
-            2: _TASK_NORMAL,
-            3: ["#ffffff", "#4fd1a5", "#ffffff", "#4fd1a5", "#ffffff", "#4fd1a5"],
-            4: ["#4fd1a5", "#4fd1a5", "#6fe3bb", "#6fe3bb", "#38b48b", "#38b48b"],
-            5: ["#22263a", "#4fd1a5", "#22263a", "#4fd1a5", "#22263a", "#4fd1a5"],
-            6: _URGENT,
-            "font": dict(button_font_color="#10131c", task_font_color="#c9cfe0",
-                        task_active_font_color="#ffffff", task_iconified_font_color="#8088a0",
-                        clock_font_color="#ffffff", tooltip_font_color="#ffffff"),
-            "menu": dict(color_menu_bg="#161925", color_norm_fg="#dfe3ee", color_sel_bg="#4fd1a5",
-                        color_sel_border="#4fd1a5", color_sep_fg="#ffffff", color_title_fg="#4fd1a5",
-                        color_scroll_ind="#4fd1a5", color_menu_border="#4fd1a5"),
-        },
-        "Classic": {  # silver-and-navy, like Windows 2000
-            1: ["#c0c0c0", "#000000", "#c0c0c0", "#000000", "#c0c0c0", "#000000"],
-            2: _TASK_NORMAL,
-            3: ["#ffffff", "#000080", "#ffffff", "#000080", "#ffffff", "#000080"],
-            4: ["#000080", "#000080", "#1d3fa8", "#1d3fa8", "#00005c", "#00005c"],
-            5: ["#ffffe1", "#000000", "#ffffe1", "#000000", "#ffffe1", "#000000"],
-            6: _URGENT,
-            "font": dict(button_font_color="#ffffff", task_font_color="#000000",
-                        task_active_font_color="#000000", task_iconified_font_color="#606060",
-                        clock_font_color="#000000", tooltip_font_color="#000000"),
-            "menu": dict(color_menu_bg="#c0c0c0", color_norm_fg="#000000", color_sel_bg="#000080",
-                        color_sel_border="#000080", color_sep_fg="#000000", color_title_fg="#000080",
-                        color_scroll_ind="#000080", color_menu_border="#000080"),
-        },
-        "Aero": {  # glossy blue glass taskbar, like Windows 7
-            1: ["#17395e", "#000000", "#17395e", "#000000", "#17395e", "#000000"],
-            2: _TASK_NORMAL,
-            3: ["#ffffff", "#3d8ef5", "#ffffff", "#3d8ef5", "#ffffff", "#3d8ef5"],
-            4: ["#3d8ef5", "#3d8ef5", "#6fb0ff", "#6fb0ff", "#1f5fc4", "#1f5fc4"],
-            5: ["#eef3f9", "#3d8ef5", "#eef3f9", "#3d8ef5", "#eef3f9", "#3d8ef5"],
-            6: _URGENT,
-            "font": dict(button_font_color="#ffffff", task_font_color="#d7e8ff",
-                        task_active_font_color="#ffffff", task_iconified_font_color="#9fc1e6",
-                        clock_font_color="#ffffff", tooltip_font_color="#0a2a4d"),
-            "menu": dict(color_menu_bg="#17395e", color_norm_fg="#d7e8ff", color_sel_bg="#3d8ef5",
-                        color_sel_border="#3d8ef5", color_sep_fg="#ffffff", color_title_fg="#3d8ef5",
-                        color_scroll_ind="#3d8ef5", color_menu_border="#3d8ef5"),
-        },
+        "Dark": ("Arc-Dark", "Papirus-Dark", True),
+        "Light": ("Arc", "Papirus", False),
+        "Dark titlebars": ("Arc-Darker", "Papirus-Dark", False),
     }
 
     def __init__(self, win):
         self.widget, box = page("Look & Feel", "Make it yours.")
-        th = card("Theme")
+        ds = card("Desktop style")
+        ds.pack_start(label("Changes the taskbar, Start menu, windows, icons and wallpaper all at once.",
+                            "rc-sub", wrap=True), False, False, 0)
+        ds.pack_start(style_chooser(win), False, False, 0)
+        box.pack_start(ds, False, False, 0)
+        th = card("Colour theme (RevivOS style)")
         r = Gtk.Box(spacing=8)
         for name in self.THEMES:
             r.pack_start(button(name, cb=lambda n=name: self.set_theme(n)), False, False, 0)
         th.pack_start(r, False, False, 0)
-        th.pack_start(label("Classic matches old Windows (flat, square, no effects). Aero turns on "
-                            "the compositor for a glassy, translucent look - fine on most machines "
-                            "from the last ~15 years, but try Classic first on very old graphics.",
-                            "rc-sub", wrap=True), False, False, 0)
         th.pack_start(label("Apps that are already open pick up the theme after a restart.", "rc-sub"),
                       False, False, 0)
         box.pack_start(th, False, False, 0)
@@ -596,8 +632,7 @@ class LookPage:
         box.pack_start(more, False, False, 0)
 
     def set_theme(self, name):
-        t = self.THEMES[name]
-        gtk_theme, icons, dark = t["gtk"], t["icons"], t["dark"]
+        gtk_theme, icons, dark = self.THEMES[name]
         ini = os.path.join(HOME, ".config/gtk-3.0/settings.ini")
         os.makedirs(os.path.dirname(ini), exist_ok=True)
         lines = []
@@ -626,108 +661,10 @@ class LookPage:
         st = Gtk.Settings.get_default()
         st.set_property("gtk-theme-name", gtk_theme)
         st.set_property("gtk-icon-theme-name", icons)
-
-        self.set_openbox_theme(t["ob"])
-        self.set_panel_theme(t["panel"])
-
-        if t["wallpaper"]:
-            path = os.path.join("/usr/share/backgrounds/revivos", t["wallpaper"])
-            if os.path.exists(path):
-                spawn(["pcmanfm", "--set-wallpaper", path, "--wallpaper-mode", "crop"])
-
-        if t["compositor"] is not None:
-            save_setting("COMPOSITOR", t["compositor"])
-            subprocess.run(["pkill", "-x", "picom"])
-            if t["compositor"] == "on":
-                spawn(["picom", "--config", os.path.join(HOME, ".config/picom/picom.conf"), "-b"])
-
         # restart desktop + panel so they pick the theme up
-        subprocess.run(["pkill", "-x", "tint2"])
-        spawn(["tint2"])
+        restart_panels()
         spawn(["pcmanfm", "--desktop-off"])
         GLib.timeout_add(600, lambda: spawn(["pcmanfm", "--desktop", "--profile", "default"]) or False)
-
-    @staticmethod
-    def set_openbox_theme(ob_theme):
-        """Swap the window-border theme (titlebars, menus, Alt+Tab) and
-        reconfigure the running Openbox session so it applies live."""
-        rc = os.path.join(HOME, ".config/openbox/rc.xml")
-        try:
-            with open(rc) as f:
-                txt = f.read()
-        except OSError:
-            return
-        new_txt = re.sub(r"(<theme>\s*<name>)[^<]*(</name>)", rf"\g<1>{ob_theme}\g<2>", txt, count=1)
-        if new_txt == txt:
-            return
-        with open(rc, "w") as f:
-            f.write(new_txt)
-        subprocess.run(["openbox", "--reconfigure"])
-
-    @classmethod
-    def set_panel_theme(cls, panel_name):
-        """Recolor the taskbar (tint2) and start menu (jgmenu) to match.
-
-        Rewrites colours unconditionally from the chosen palette rather than
-        substituting known-old values, so switching themes is idempotent no
-        matter which theme was active before.
-        """
-        palette = cls.PANEL_PALETTES[panel_name]
-        tint2rc = os.path.join(HOME, ".config/tint2/tint2rc")
-        try:
-            with open(tint2rc) as f:
-                lines = f.read().splitlines()
-        except OSError:
-            lines = None
-        if lines is not None:
-            color_keys = ("background_color", "border_color", "background_color_hover",
-                         "border_color_hover", "background_color_pressed", "border_color_pressed")
-            block = None
-            idx = 0
-            out = []
-            for ln in lines:
-                m = re.match(r"#\s*(\d+):", ln)
-                if m:
-                    block = int(m.group(1))
-                    idx = 0
-                    out.append(ln)
-                    continue
-                key = ln.split("=", 1)[0].strip()
-                tokens = ln.split()
-                if block in palette and key in color_keys:
-                    alpha = tokens[-1] if tokens and tokens[-1].isdigit() else "100"
-                    new_hex = palette[block][idx]
-                    out.append(f"{key} = {new_hex} {alpha}")
-                    idx += 1
-                elif key in palette["font"]:
-                    alpha = tokens[-1] if tokens and tokens[-1].isdigit() else "100"
-                    out.append(f"{key} = {palette['font'][key]} {alpha}")
-                else:
-                    out.append(ln)
-            with open(tint2rc, "w") as f:
-                f.write("\n".join(out) + "\n")
-
-        jgmenurc = os.path.join(HOME, ".config/jgmenu/jgmenurc")
-        try:
-            with open(jgmenurc) as f:
-                lines = f.read().splitlines()
-        except OSError:
-            lines = None
-        if lines is not None:
-            out = []
-            for ln in lines:
-                key = ln.split("=", 1)[0].strip()
-                if key in palette["menu"]:
-                    parts = ln.split()
-                    alpha = parts[-1] if parts and parts[-1].isdigit() else "100"
-                    pad = " " * max(1, 20 - len(key))
-                    out.append(f"{key}{pad}= {palette['menu'][key]} {alpha}")
-                else:
-                    out.append(ln)
-            with open(jgmenurc, "w") as f:
-                f.write("\n".join(out) + "\n")
-
-        subprocess.run(["pkill", "-x", "jgmenu"])
 
     def pick_wallpaper(self):
         dlg = Gtk.FileChooserDialog(title="Choose a wallpaper", action=Gtk.FileChooserAction.OPEN)
@@ -757,9 +694,8 @@ class LookPage:
                 f.write(j)
         except OSError:
             return
-        subprocess.run(["pkill", "-x", "tint2"])
         subprocess.run(["pkill", "-x", "jgmenu"])
-        spawn(["tint2"])
+        restart_panels()
 
 
 class AppsPage:
@@ -890,7 +826,7 @@ class MainWindow(Gtk.Window):
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         left.get_style_context().add_class("rc-sidebar")
         brand = label(f"<span size='large' weight='bold' foreground='{ACCENT}'>◉ RevivOS</span>\n"
-                      f"<span size='small' foreground='#9aa3b8'>version {VERSION}</span>", markup=True)
+                      f"<span size='small' foreground='{P['sub']}'>version {VERSION}</span>", markup=True)
         brand.set_margin_start(16)
         brand.set_margin_top(16)
         brand.set_margin_bottom(12)
@@ -908,6 +844,15 @@ class MainWindow(Gtk.Window):
         self.get_style_context().add_class("rc-bg")
         self.show_all()
         self.show_page(start)
+
+    def apply_style(self, key):
+        if key == STYLE:
+            return
+        self.get_window().set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "wait"))
+        subprocess.run(["revive-style", key])
+        page_name = self.stack.get_visible_child_name() or "welcome"
+        # restart so Revive Center picks up the new colours
+        os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0]), f"--page={page_name}"])
 
     def show_page(self, key):
         if self.stack.get_child_by_name(key):

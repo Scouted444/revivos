@@ -1,0 +1,205 @@
+# RevivOS "Seven" panel - glass taskbar, round start orb, pinned icons
+#---------------- Gradients
+# 1: glass panel
+gradient = vertical
+start_color = #3a6c9c 72
+end_color = #0e2440 86
+# 2: active task glass
+gradient = vertical
+start_color = #ffffff 34
+end_color = #9cc8f0 14
+# 3: hover task glass
+gradient = vertical
+start_color = #ffffff 22
+end_color = #9cc8f0 6
+
+#---------------- Backgrounds
+# 1: panel
+rounded = 0
+border_width = 1
+border_sides = T
+border_color = #a9d2f5 55
+background_color = #16304f 80
+gradient_id = 1
+background_color_hover = #16304f 80
+border_color_hover = #a9d2f5 55
+gradient_id_hover = 1
+background_color_pressed = #16304f 80
+border_color_pressed = #a9d2f5 55
+gradient_id_pressed = 1
+
+# 2: task normal (icon tile)
+rounded = 3
+border_width = 1
+border_sides = TBLR
+background_color = #ffffff 0
+border_color = #ffffff 0
+background_color_hover = #ffffff 10
+border_color_hover = #d6ecff 55
+gradient_id_hover = 3
+background_color_pressed = #ffffff 18
+border_color_pressed = #d6ecff 70
+gradient_id_pressed = 2
+
+# 3: task active
+rounded = 3
+border_width = 1
+border_sides = TBLR
+background_color = #ffffff 14
+border_color = #d6ecff 75
+gradient_id = 2
+background_color_hover = #ffffff 18
+border_color_hover = #ffffff 90
+gradient_id_hover = 2
+background_color_pressed = #ffffff 22
+border_color_pressed = #ffffff 90
+gradient_id_pressed = 2
+
+# 4: tooltip
+rounded = 2
+border_width = 1
+border_sides = TBLR
+background_color = #f4f7fb 100
+border_color = #767676 100
+background_color_hover = #f4f7fb 100
+border_color_hover = #767676 100
+background_color_pressed = #f4f7fb 100
+border_color_pressed = #767676 100
+
+# 5: show-desktop strip
+rounded = 0
+border_width = 1
+border_sides = L
+background_color = #ffffff 6
+border_color = #ffffff 35
+background_color_hover = #ffffff 30
+border_color_hover = #ffffff 60
+background_color_pressed = #ffffff 45
+border_color_pressed = #ffffff 70
+
+# 6: urgent task
+rounded = 3
+border_width = 1
+border_sides = TBLR
+background_color = #ffb020 45
+border_color = #ffd070 90
+background_color_hover = #ffb020 55
+border_color_hover = #ffd070 100
+background_color_pressed = #ffb020 60
+border_color_pressed = #ffd070 100
+
+#---------------- Panel
+panel_items = PLTSCP
+panel_size = 100% 40
+panel_margin = 0 0
+panel_padding = 2 0 2
+panel_background_id = 1
+wm_menu = 1
+panel_dock = 0
+panel_position = bottom center horizontal
+panel_layer = top
+panel_monitor = all
+panel_shrink = 0
+autohide = 0
+strut_policy = follow_size
+panel_window_name = tint2
+disable_transparency = 0
+mouse_effects = 1
+font_shadow = 0
+mouse_hover_icon_asb = 100 0 12
+mouse_pressed_icon_asb = 100 0 0
+
+#---------------- Start orb
+button = new
+button_icon = /usr/share/revivos/styles/seven/orb.png
+button_text =
+button_padding = 6 0
+button_background_id = 0
+button_centered = 1
+button_max_icon_size = 38
+button_tooltip = Start
+button_lclick_command = jgmenu_run
+button_rclick_command = revive-center
+
+#---------------- Pinned apps
+launcher_padding = 4 0 4
+launcher_background_id = 0
+launcher_icon_background_id = 2
+launcher_icon_size = 28
+launcher_icon_asb = 100 0 0
+launcher_icon_theme_override = 0
+startup_notifications = 1
+launcher_tooltip = 1
+launcher_item_app = /usr/share/applications/firefox-esr.desktop
+launcher_item_app = /usr/share/applications/pcmanfm.desktop
+launcher_item_app = /usr/share/applications/revive-center.desktop
+
+#---------------- Taskbar (icon tiles, like a superbar)
+taskbar_mode = single_desktop
+taskbar_hide_if_empty = 0
+taskbar_padding = 4 0 4
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_distribute_size = 0
+taskbar_sort_order = none
+task_align = left
+task_text = 0
+task_icon = 1
+task_centered = 1
+urgent_nb_of_blink = 100000
+task_maximum_size = 56 38
+task_padding = 10 4 0
+task_tooltip = 1
+task_thumbnail = 0
+task_icon_asb = 100 0 0
+task_iconified_icon_asb = 100 0 0
+task_background_id = 2
+task_active_background_id = 3
+task_urgent_background_id = 6
+task_iconified_background_id = 2
+task_font = Noto Sans 9
+task_font_color = #ffffff 100
+mouse_left = toggle_iconify
+mouse_middle = close
+mouse_right = none
+mouse_scroll_up = prev_task
+mouse_scroll_down = next_task
+
+#---------------- Tray
+systray_padding = 6 0 6
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 18
+systray_icon_asb = 100 0 0
+systray_monitor = 1
+
+#---------------- Clock
+time1_format = %-I:%M %p
+time2_format = %-m/%-d/%Y
+time1_font = Noto Sans 9
+time2_font = Noto Sans 9
+clock_font_color = #ffffff 100
+clock_padding = 10 0
+clock_background_id = 0
+clock_tooltip = %A, %B %d, %Y
+clock_lclick_command = galculator
+clock_rclick_command = revive-center
+
+#---------------- Show desktop strip (far right)
+button = new
+button_text = 
+button_font = Noto Sans 9
+button_padding = 6 0
+button_background_id = 5
+button_centered = 1
+button_tooltip = Show desktop
+button_lclick_command = xdotool key super+d
+
+#---------------- Tooltip
+tooltip_show_timeout = 0.5
+tooltip_hide_timeout = 0.1
+tooltip_padding = 6 4
+tooltip_background_id = 4
+tooltip_font_color = #222222 100
+tooltip_font = Noto Sans 9
